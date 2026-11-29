@@ -37,6 +37,22 @@ export const STRINGS = {
     saveError: 'The run could not be saved. Your moves are still here.',
     refresh: 'Reload saved run',
     stale: 'The saved run changed. Reload it before continuing.',
+    leaderboard: {
+      title: 'Lowest costs today',
+      empty: 'Be the first today.',
+      unavailable: 'Leaderboard unavailable.',
+      you: (rank: number, total: number) => `Your rank: ${rank} of ${total}`,
+      cost: (cost: number) => `cost ${cost}`,
+    },
+    share: {
+      button: 'Post my result as a comment',
+      done: 'Result posted.',
+      error: 'Could not post the comment.',
+    },
+  },
+  mod: {
+    postNowSuccess: 'Today’s maze is posted.',
+    postNowError: 'Could not post today’s maze. Check the logs.',
   },
   shareHeader: (
     dayNumber: number,

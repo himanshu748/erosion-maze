@@ -10,6 +10,8 @@ const mocked = vi.hoisted(() => ({
   loadState: vi.fn(),
   saveProgress: vi.fn(),
   finishAttempt: vi.fn(),
+  loadLeaderboard: vi.fn(),
+  shareResult: vi.fn(),
 }));
 
 vi.mock('@devvit/web/server', () => ({ context: mocked.identity }));
@@ -17,6 +19,8 @@ vi.mock('../server/core/attempts', () => ({
   loadState: mocked.loadState,
   saveProgress: mocked.saveProgress,
   finishAttempt: mocked.finishAttempt,
+  loadLeaderboard: mocked.loadLeaderboard,
+  shareResult: mocked.shareResult,
 }));
 
 function request(method: 'GET' | 'POST', url: string, body?: unknown) {
@@ -149,6 +153,56 @@ test.each([
     body: { status: 'invalid_moves' },
   });
   expect(mocked.saveProgress).not.toHaveBeenCalled();
+});
+
+test('leaderboard uses the trusted post context and allows a signed-out reader', async () => {
+  const board = { status: 'ok', entries: [], total: 0, you: null };
+  mocked.loadLeaderboard.mockResolvedValue(board);
+  mocked.identity.userId = undefined;
+
+  expect(await request('GET', '/leaderboard?postId=t3_spoof')).toEqual({
+    status: 200,
+    body: board,
+  });
+  expect(mocked.loadLeaderboard).toHaveBeenCalledExactlyOnceWith(
+    undefined,
+    't3_ranked'
+  );
+
+  mocked.loadLeaderboard.mockClear();
+  mocked.identity.postId = undefined;
+  expect(await request('GET', '/leaderboard')).toEqual({
+    status: 200,
+    body: { status: 'maze_unavailable' },
+  });
+  expect(mocked.loadLeaderboard).not.toHaveBeenCalled();
+});
+
+test('share requires sign-in and forwards only the trusted identity', async () => {
+  mocked.shareResult.mockResolvedValue({ status: 'ok' });
+  expect(
+    await request('POST', '/share', { userId: 't2_spoof', postId: 't3_spoof' })
+  ).toEqual({ status: 200, body: { status: 'ok' } });
+  expect(mocked.shareResult).toHaveBeenCalledExactlyOnceWith(
+    't2_player',
+    't3_ranked'
+  );
+
+  mocked.shareResult.mockClear();
+  mocked.identity.userId = undefined;
+  expect(await request('POST', '/share')).toEqual({
+    status: 200,
+    body: { status: 'sign_in_required' },
+  });
+  expect(mocked.shareResult).not.toHaveBeenCalled();
+
+  mocked.identity.userId = 't2_player';
+  mocked.identity.postId = undefined;
+  expect(await request('POST', '/share')).toEqual({
+    status: 200,
+    body: { status: 'maze_unavailable' },
+  });
+  expect(mocked.shareResult).not.toHaveBeenCalled();
 });
 
 test('an unknown API route returns the typed fallback at HTTP 200', async () => {

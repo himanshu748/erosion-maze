@@ -1,8 +1,8 @@
 import { context } from '@devvit/web/client';
-import { StrictMode, useCallback, useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
+import { StrictMode, Suspense, lazy, useCallback, useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { createRoot } from 'react-dom/client';
 import { isDailyPost, rankedSaveRequest, restoreDailyRun, restoreSignedOutDaily, shouldSaveProgress, type DailyRun, type RankedRequestKind } from '../shared/daily-run';
-import type { FinishResponse, ProgressResponse, StateResponse } from '../shared/api';
+import type { FinishResponse, ProgressResponse, ShareResponse, StateResponse } from '../shared/api';
 import { moveBudget } from '../shared/budget';
 import { addDays, mondayOf, puzzleDayFromMs, weekday, type PuzzleDay } from '../shared/date';
 import { applyMove, initAttempt, visitedSet, type AttemptState } from '../shared/engine';
@@ -11,6 +11,8 @@ import { generateDetailed } from '../shared/generator';
 import { DOWN, LEFT, MOVES, NORMAL, RIGHT, UP, WORN, hasWall, type Move } from '../shared/maze';
 import { solve } from '../shared/solver';
 import { STRINGS } from '../shared/strings';
+
+const Leaderboard = lazy(() => import('./leaderboard'));
 
 const keyMove: Readonly<Record<string, Move>> = {
   ArrowUp: UP,
@@ -154,6 +156,32 @@ function PracticeGame() {
 }
 
 type DailyStatus = 'loading' | 'ready' | 'saving' | 'retry' | 'reload';
+
+function ShareControl() {
+  const [state, setState] = useState<'idle' | 'posting' | 'done' | 'error'>('idle');
+  const copy = STRINGS.daily.share;
+
+  async function postShare() {
+    setState('posting');
+    try {
+      const response = await fetch('/api/share', { method: 'POST' });
+      if (!response.ok) throw new Error('Share request failed');
+      const result = (await response.json()) as ShareResponse;
+      setState(result.status === 'ok' || result.status === 'already_shared' ? 'done' : 'error');
+    } catch {
+      setState('error');
+    }
+  }
+
+  return (
+    <div className="share-control">
+      <button type="button" disabled={state === 'posting' || state === 'done'} onClick={() => void postShare()}>
+        {state === 'done' ? copy.done : copy.button}
+      </button>
+      {state === 'error' && <p role="alert">{copy.error}</p>}
+    </div>
+  );
+}
 
 function DailyGame() {
   const [run, setRun] = useState<DailyRun | null>(null);
@@ -308,7 +336,18 @@ function DailyGame() {
               <h3 id="daily-result">{run.attempt.outcome === 'solved' ? STRINGS.practice.solved : STRINGS.practice.exhausted}</h3>
               <p>{STRINGS.practice.result(run.attempt.cost, run.puzzle.par)}</p>
               {run.confirmed && <p>{copy.saved}</p>}
+              {run.confirmed && <ShareControl />}
+              {run.confirmed && (
+                <Suspense fallback={null}>
+                  <Leaderboard />
+                </Suspense>
+              )}
             </section>
+          )}
+          {run.puzzle.dayStatus === 'closed' && !(run.confirmed && run.attempt.outcome !== null) && (
+            <Suspense fallback={null}>
+              <Leaderboard />
+            </Suspense>
           )}
           <div className="controls">
             {MOVES.map((direction) => (

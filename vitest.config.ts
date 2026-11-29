@@ -4,6 +4,7 @@ export default defineConfig({
   test: {
     environment: 'node',
     include: ['src/test/**/*.test.ts'],
+    maxWorkers: 4,
     watch: false,
   },
 });

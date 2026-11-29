@@ -1,5 +1,6 @@
 import {
   context,
+  reddit,
   redis as devvitRedis,
   type RedisClient,
   type TxClientLike,
@@ -8,8 +9,11 @@ import type {
   AttemptRequest,
   FinishResponse,
   FinishResult,
+  LeaderboardEntry,
+  LeaderboardResponse,
   ProgressResponse,
   SavedAttempt,
+  ShareResponse,
   StateResponse,
 } from '../../shared/api';
 import { decodeMaze } from '../../shared/codec/maze';
@@ -27,6 +31,8 @@ import {
   type Outcome,
   type SubmissionResult,
 } from '../../shared/engine';
+import type { Maze } from '../../shared/maze';
+import { formatShare } from '../../shared/share';
 import type { StreakValue } from '../../shared/streak';
 import type { Clock } from './clock';
 import { systemClock } from './clock';
@@ -43,10 +49,11 @@ import {
   puzzleKey,
   rateKey,
   retentionSeconds,
+  shareKey,
   stateKey,
   statsKey,
 } from './keys';
-import { queuePlayedDay, readStreakWith } from './streaks';
+import { queuePlayedDay, readStreak, readStreakWith } from './streaks';
 
 const TX_ATTEMPTS = 4;
 
@@ -112,6 +119,18 @@ type PrecheckResult =
       readonly ok: false;
       readonly response: ProgressResponse | FinishResponse;
     };
+
+interface ActivePuzzle {
+  readonly day: PuzzleDay;
+  readonly activeVariant: number;
+  readonly dayNumber: number;
+  readonly par: number;
+  readonly budget: number;
+  readonly encodedMaze: string;
+  readonly maze: Maze;
+  readonly state: NonNullable<ReturnType<typeof parseStateValue>>;
+  readonly pk: string;
+}
 
 const keyLocks = new Map<string, Promise<void>>();
 
@@ -610,6 +629,49 @@ export function createAttempts(deps: AttemptsDeps) {
     });
   }
 
+  async function resolveActivePuzzle(
+    postId: string
+  ): Promise<ActivePuzzle | null> {
+    const mappedDay = await client.hGet(POSTS, postId);
+    const parsedDay = mappedDay
+      ? parsePuzzleDay(mappedDay)
+      : { ok: false as const };
+    if (!parsedDay.ok) return null;
+    const day = parsedDay.value;
+    const fields = await client.hGetAll(dayKey(day));
+    const activeVariant = integerField(fields, 'active');
+    const dayNumber = integerField(fields, 'dayNumber');
+    const par = integerField(fields, `par:${activeVariant ?? -1}`);
+    const budget = integerField(fields, `budget:${activeVariant ?? -1}`);
+    const encodedMaze =
+      activeVariant === null ? undefined : fields[`maze:${activeVariant}`];
+    const state = parseStateValue(await client.get(stateKey(day)));
+    if (
+      activeVariant === null ||
+      dayNumber === null ||
+      par === null ||
+      budget === null ||
+      encodedMaze === undefined ||
+      state === null ||
+      state.variant !== activeVariant
+    ) {
+      return null;
+    }
+    const maze = decodeMaze(encodedMaze);
+    if (!maze.ok) return null;
+    return {
+      day,
+      activeVariant,
+      dayNumber,
+      par,
+      budget,
+      encodedMaze,
+      maze: maze.value,
+      state,
+      pk: puzzleKey(day, activeVariant),
+    };
+  }
+
   return {
     saveProgress: (
       userId: string | undefined,
@@ -633,58 +695,148 @@ export function createAttempts(deps: AttemptsDeps) {
     ): Promise<StateResponse> => {
       void firstOfLoad;
       try {
-        const mappedDay = await client.hGet(POSTS, postId);
-        const parsedDay = mappedDay
-          ? parsePuzzleDay(mappedDay)
-          : { ok: false as const };
-        if (!parsedDay.ok) return { status: 'maze_unavailable' };
-        const day = parsedDay.value;
-        const fields = await client.hGetAll(dayKey(day));
-        const activeVariant = integerField(fields, 'active');
-        const dayNumber = integerField(fields, 'dayNumber');
-        const par = integerField(fields, `par:${activeVariant ?? -1}`);
-        const budget = integerField(fields, `budget:${activeVariant ?? -1}`);
-        const maze =
-          activeVariant === null ? undefined : fields[`maze:${activeVariant}`];
-        const state = parseStateValue(await client.get(stateKey(day)));
-        if (
-          activeVariant === null ||
-          dayNumber === null ||
-          par === null ||
-          budget === null ||
-          maze === undefined ||
-          state === null ||
-          state.variant !== activeVariant ||
-          !decodeMaze(maze).ok
-        ) {
-          return { status: 'maze_unavailable' };
-        }
-        const pk = puzzleKey(day, activeVariant);
+        const active = await resolveActivePuzzle(postId);
+        if (!active) return { status: 'maze_unavailable' };
         let attempt: SavedAttempt = { kind: 'none' };
         if (userId) {
           attempt = await savedFromRow(
             client,
-            pk,
+            active.pk,
             userId,
-            parseAttemptRow(await client.hGetAll(attemptKey(pk, userId)))
+            parseAttemptRow(
+              await client.hGetAll(attemptKey(active.pk, userId))
+            )
           );
         }
-        const closed = now() >= cutoffMs(day);
+        const closed = now() >= cutoffMs(active.day);
         return {
           status: 'ok',
-          day,
-          dayNumber,
-          variant: activeVariant,
-          maze,
-          par,
-          budget,
+          day: active.day,
+          dayNumber: active.dayNumber,
+          variant: active.activeVariant,
+          maze: active.encodedMaze,
+          par: active.par,
+          budget: active.budget,
           dayStatus:
-            state.status === 'live' && closed ? 'closed' : state.status,
+            active.state.status === 'live' && closed
+              ? 'closed'
+              : active.state.status,
           loggedIn: userId !== undefined,
           attempt,
         };
       } catch (error) {
         warn('state load failed', error);
+        return { status: 'error' };
+      }
+    },
+    loadLeaderboard: async (
+      userId: string | undefined,
+      postId: string
+    ): Promise<LeaderboardResponse> => {
+      try {
+        const active = await resolveActivePuzzle(postId);
+        if (!active) return { status: 'maze_unavailable' };
+        const board = leaderboardKey(active.pk);
+        const [rows, total] = await Promise.all([
+          client.zRange(board, 0, 9),
+          client.zCard(board),
+        ]);
+        const entries: LeaderboardEntry[] = [];
+        for (const [index, row] of rows.entries()) {
+          const username = await client.hGet(
+            attemptKey(active.pk, row.member),
+            'username'
+          );
+          if (!username) continue;
+          entries.push({
+            rank: index + 1,
+            username,
+            cost: Math.floor(row.score / 1e8),
+          });
+        }
+        let you: { readonly rank: number; readonly cost: number } | null = null;
+        if (userId) {
+          const [rank, score] = await Promise.all([
+            client.zRank(board, userId),
+            client.zScore(board, userId),
+          ]);
+          if (rank !== undefined && score !== undefined) {
+            you = { rank: rank + 1, cost: Math.floor(score / 1e8) };
+          }
+        }
+        return { status: 'ok', entries, total, you };
+      } catch (error) {
+        warn('leaderboard load failed', error);
+        return { status: 'error' };
+      }
+    },
+    shareResult: async (
+      userId: string | undefined,
+      postId: string,
+      now: Clock = systemClock
+    ): Promise<ShareResponse> => {
+      if (!userId) return { status: 'sign_in_required' };
+      try {
+        const active = await resolveActivePuzzle(postId);
+        if (!active) return { status: 'maze_unavailable' };
+        const row = parseAttemptRow(
+          await client.hGetAll(attemptKey(active.pk, userId))
+        );
+        if (row?.status !== 'f') return { status: 'not_finished' };
+        const replayed = validateSubmission(
+          active.maze,
+          active.budget,
+          row.moves,
+          'finish'
+        );
+        if (
+          replayed.status !== 'ok' ||
+          replayed.state.cost !== row.cost ||
+          replayed.state.outcome !== row.outcome
+        ) {
+          return { status: 'error' };
+        }
+
+        const key = shareKey(active.pk);
+        const claim = await client.hSetNX(key, userId, '1');
+        if (claim !== 1) return { status: 'already_shared' };
+        const releaseClaim = async () => {
+          try {
+            await client.hDel(key, [userId]);
+          } catch (releaseError) {
+            warn('share claim release failed', releaseError);
+          }
+        };
+        try {
+          await client.expire(key, retentionSeconds(active.day, now()));
+          const streak = (await readStreak(userId, now))?.current ?? null;
+          const text = formatShare({
+            dayNumber: active.dayNumber,
+            outcome: replayed.state.outcome ?? row.outcome,
+            cost: replayed.state.cost,
+            par: active.par,
+            side: active.maze.side,
+            visited: replayed.visited,
+            streak,
+          });
+          try {
+            await reddit.submitComment({
+              id: postId as `t3_${string}`,
+              text,
+              runAs: 'USER',
+            });
+          } catch (commentError) {
+            await releaseClaim();
+            warn('share comment failed', commentError);
+            return { status: 'error' };
+          }
+          return { status: 'ok' };
+        } catch (error) {
+          await releaseClaim();
+          throw error;
+        }
+      } catch (error) {
+        warn('share failed', error);
         return { status: 'error' };
       }
     },
@@ -717,3 +869,15 @@ export const loadState = (
   now: Clock = systemClock
 ): Promise<StateResponse> =>
   defaultService().loadState(userId, postId, firstOfLoad, now);
+
+export const loadLeaderboard = (
+  userId: string | undefined,
+  postId: string
+): Promise<LeaderboardResponse> =>
+  defaultService().loadLeaderboard(userId, postId);
+
+export const shareResult = (
+  userId: string | undefined,
+  postId: string,
+  now: Clock = systemClock
+): Promise<ShareResponse> => defaultService().shareResult(userId, postId, now);

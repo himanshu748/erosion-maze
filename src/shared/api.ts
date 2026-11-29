@@ -85,3 +85,28 @@ export interface StateSuccess {
 
 export type StateResponse =
   StateSuccess | ApiRejection<'maze_unavailable' | 'error'>;
+
+export interface LeaderboardEntry {
+  readonly rank: number;
+  readonly username: string;
+  readonly cost: number;
+}
+
+export type LeaderboardResponse =
+  | {
+      readonly status: 'ok';
+      readonly entries: readonly LeaderboardEntry[];
+      readonly total: number;
+      readonly you: { readonly rank: number; readonly cost: number } | null;
+    }
+  | ApiRejection<'maze_unavailable' | 'error'>;
+
+export type ShareResponse =
+  | { readonly status: 'ok' }
+  | ApiRejection<
+      | 'sign_in_required'
+      | 'maze_unavailable'
+      | 'not_finished'
+      | 'already_shared'
+      | 'error'
+    >;

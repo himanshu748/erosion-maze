@@ -17,6 +17,12 @@
         "location": "subreddit",
         "forUserType": "moderator",
         "endpoint": "/internal/menu/practice"
+      },
+      {
+        "label": "Post today’s maze now",
+        "location": "subreddit",
+        "forUserType": "moderator",
+        "endpoint": "/internal/menu/post-now"
       }
     ]
   },
