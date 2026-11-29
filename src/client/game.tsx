@@ -377,7 +377,7 @@ function DailyGame() {
                   {copy.streak.line(run.puzzle.streak.current, run.puzzle.streak.best)}
                 </p>
               )}
-              {run.puzzle.dayStatus === 'live' && <p className="tomorrow-line">{copy.tomorrow}</p>}
+              {run.confirmed && run.puzzle.dayStatus === 'live' && <p className="tomorrow-line">{copy.tomorrow}</p>}
               {run.confirmed && <p>{copy.saved}</p>}
               {run.confirmed && <ShareControl />}
               {run.confirmed && run.puzzle.loggedIn && <JoinControl joined={run.puzzle.joined} />}
