@@ -62,11 +62,16 @@ function useMazeKeyboard(playing: boolean, move: (direction: Move) => void) {
 
   useEffect(() => {
     if (document.activeElement === document.body) {
-      playArea.current?.focus({ preventScroll: true });
+      playArea.current?.focus({ preventScroll: true, focusVisible: false });
     }
   }, []);
 
   const onKeyDown = useCallback((event: KeyboardEvent | ReactKeyboardEvent<HTMLElement>) => {
+    const area = playArea.current;
+    if (area && document.activeElement === area && !area.matches(':focus-visible')) {
+      area.blur();
+      area.focus({ preventScroll: true, focusVisible: true });
+    }
     if (!playing || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
     if (!Object.hasOwn(keyMove, event.key)) return;
     const direction = keyMove[event.key];
@@ -112,7 +117,7 @@ function PracticeGame() {
     if (route.kind !== 'solved') return;
     setAttempt(initAttempt(maze, moveBudget(route.par, weekday(day))));
     setPreview({ changes, par: route.par });
-    playArea.current?.focus({ preventScroll: true });
+    playArea.current?.focus({ preventScroll: true, focusVisible: false });
   }
 
   function reset() {
