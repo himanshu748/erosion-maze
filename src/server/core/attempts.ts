@@ -11,6 +11,7 @@ import type {
   FinishResult,
   LeaderboardEntry,
   LeaderboardResponse,
+  JoinResponse,
   ProgressResponse,
   SavedAttempt,
   ShareResponse,
@@ -37,6 +38,7 @@ import type { StreakValue } from '../../shared/streak';
 import type { Clock } from './clock';
 import { systemClock } from './clock';
 import {
+  JOINED,
   POSTS,
   attemptKey,
   costsKey,
@@ -709,6 +711,13 @@ export function createAttempts(deps: AttemptsDeps) {
           );
         }
         const closed = now() >= cutoffMs(active.day);
+        const streak =
+          userId && attempt.kind === 'finished'
+            ? await readStreakWith(client, userId, now)
+            : null;
+        const joined = userId
+          ? (await client.hGet(JOINED, userId).catch(() => undefined)) === '1'
+          : false;
         return {
           status: 'ok',
           day: active.day,
@@ -723,6 +732,8 @@ export function createAttempts(deps: AttemptsDeps) {
               : active.state.status,
           loggedIn: userId !== undefined,
           attempt,
+          streak,
+          joined,
         };
       } catch (error) {
         warn('state load failed', error);
@@ -737,9 +748,10 @@ export function createAttempts(deps: AttemptsDeps) {
         const active = await resolveActivePuzzle(postId);
         if (!active) return { status: 'maze_unavailable' };
         const board = leaderboardKey(active.pk);
-        const [rows, total] = await Promise.all([
+        const [rows, total, statRow] = await Promise.all([
           client.zRange(board, 0, 9),
           client.zCard(board),
+          client.hGetAll(statsKey(active.pk)),
         ]);
         const entries: LeaderboardEntry[] = [];
         for (const [index, row] of rows.entries()) {
@@ -754,19 +766,60 @@ export function createAttempts(deps: AttemptsDeps) {
             cost: Math.floor(row.score / 1e8),
           });
         }
-        let you: { readonly rank: number; readonly cost: number } | null = null;
+        let you: {
+          readonly rank: number;
+          readonly cost: number;
+          readonly beat: number | null;
+        } | null = null;
         if (userId) {
           const [rank, score] = await Promise.all([
             client.zRank(board, userId),
             client.zScore(board, userId),
           ]);
           if (rank !== undefined && score !== undefined) {
-            you = { rank: rank + 1, cost: Math.floor(score / 1e8) };
+            const playerRank = rank + 1;
+            you = {
+              rank: playerRank,
+              cost: Math.floor(score / 1e8),
+              beat:
+                total <= 1
+                  ? null
+                  : Math.round(((total - playerRank) / (total - 1)) * 100),
+            };
           }
         }
-        return { status: 'ok', entries, total, you };
+        const numberField = (field: string) => {
+          const value = Number(statRow[field]);
+          return Number.isSafeInteger(value) && value > 0 ? value : 0;
+        };
+        return {
+          status: 'ok',
+          entries,
+          total,
+          you,
+          distribution: {
+            buckets: Array.from({ length: DIST_MAX + 1 }, (_, index) =>
+              numberField(`b${index}`)
+            ),
+            outOfMoves: numberField('oom'),
+            finishers: numberField('field'),
+          },
+        };
       } catch (error) {
         warn('leaderboard load failed', error);
+        return { status: 'error' };
+      }
+    },
+    joinCommunity: async (
+      userId: string | undefined
+    ): Promise<JoinResponse> => {
+      if (!userId) return { status: 'sign_in_required' };
+      try {
+        await reddit.subscribeToCurrentSubreddit();
+        await client.hSet(JOINED, { [userId]: '1' });
+        return { status: 'ok' };
+      } catch (error) {
+        warn('join failed', error);
         return { status: 'error' };
       }
     },
@@ -875,6 +928,10 @@ export const loadLeaderboard = (
   postId: string
 ): Promise<LeaderboardResponse> =>
   defaultService().loadLeaderboard(userId, postId);
+
+export const joinCommunity = (
+  userId: string | undefined
+): Promise<JoinResponse> => defaultService().joinCommunity(userId);
 
 export const shareResult = (
   userId: string | undefined,

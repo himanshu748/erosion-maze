@@ -10,6 +10,7 @@ const mocked = vi.hoisted(() => ({
   loadState: vi.fn(),
   saveProgress: vi.fn(),
   finishAttempt: vi.fn(),
+  joinCommunity: vi.fn(),
   loadLeaderboard: vi.fn(),
   shareResult: vi.fn(),
 }));
@@ -19,6 +20,7 @@ vi.mock('../server/core/attempts', () => ({
   loadState: mocked.loadState,
   saveProgress: mocked.saveProgress,
   finishAttempt: mocked.finishAttempt,
+  joinCommunity: mocked.joinCommunity,
   loadLeaderboard: mocked.loadLeaderboard,
   shareResult: mocked.shareResult,
 }));
@@ -176,6 +178,23 @@ test('leaderboard uses the trusted post context and allows a signed-out reader',
     body: { status: 'maze_unavailable' },
   });
   expect(mocked.loadLeaderboard).not.toHaveBeenCalled();
+});
+
+test('join requires sign-in and forwards only the trusted user', async () => {
+  mocked.joinCommunity.mockResolvedValue({ status: 'ok' });
+  expect(await request('POST', '/join', { userId: 't2_spoof' })).toEqual({
+    status: 200,
+    body: { status: 'ok' },
+  });
+  expect(mocked.joinCommunity).toHaveBeenCalledExactlyOnceWith('t2_player');
+
+  mocked.joinCommunity.mockClear();
+  mocked.identity.userId = undefined;
+  expect(await request('POST', '/join')).toEqual({
+    status: 200,
+    body: { status: 'sign_in_required' },
+  });
+  expect(mocked.joinCommunity).not.toHaveBeenCalled();
 });
 
 test('share requires sign-in and forwards only the trusted identity', async () => {

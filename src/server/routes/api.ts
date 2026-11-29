@@ -4,6 +4,7 @@ import type {
   ApiRejection,
   AttemptRequest,
   FinishResponse,
+  JoinResponse,
   LeaderboardResponse,
   ProgressResponse,
   ShareResponse,
@@ -11,6 +12,7 @@ import type {
 } from '../../shared/api';
 import {
   finishAttempt,
+  joinCommunity,
   loadLeaderboard,
   loadState,
   saveProgress,
@@ -74,6 +76,15 @@ api.get('/leaderboard', async (_req, res: Response<LeaderboardResponse>) => {
     ? await loadLeaderboard(userId, postId)
     : { status: 'maze_unavailable' };
   res.status(200).json(result);
+});
+
+api.post('/join', async (_req, res: Response<JoinResponse>) => {
+  const { userId } = context;
+  if (!userId) {
+    res.status(200).json({ status: 'sign_in_required' });
+    return;
+  }
+  res.status(200).json(await joinCommunity(userId));
 });
 
 api.post('/share', async (_req, res: Response<ShareResponse>) => {

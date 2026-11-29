@@ -2,7 +2,7 @@ import { context } from '@devvit/web/client';
 import { StrictMode, Suspense, lazy, useCallback, useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { createRoot } from 'react-dom/client';
 import { isDailyPost, rankedSaveRequest, restoreDailyRun, restoreSignedOutDaily, shouldSaveProgress, type DailyRun, type RankedRequestKind } from '../shared/daily-run';
-import type { FinishResponse, ProgressResponse, ShareResponse, StateResponse } from '../shared/api';
+import type { FinishResponse, JoinResponse, ProgressResponse, ShareResponse, StateResponse } from '../shared/api';
 import { moveBudget } from '../shared/budget';
 import { addDays, mondayOf, puzzleDayFromMs, weekday, type PuzzleDay } from '../shared/date';
 import { applyMove, initAttempt, visitedSet, type AttemptState } from '../shared/engine';
@@ -183,6 +183,36 @@ function ShareControl() {
   );
 }
 
+function JoinControl({ joined }: { readonly joined: boolean }) {
+  const [state, setState] = useState<'ready' | 'posting' | 'done' | 'error'>(joined ? 'done' : 'ready');
+  const copy = STRINGS.daily.join;
+
+  async function join() {
+    setState('posting');
+    try {
+      const response = await fetch('/api/join', { method: 'POST' });
+      if (!response.ok) throw new Error('Join request failed');
+      const result = (await response.json()) as JoinResponse;
+      setState(result.status === 'ok' ? 'done' : 'error');
+    } catch {
+      setState('error');
+    }
+  }
+
+  return (
+    <div className="join-control">
+      {state === 'done' ? (
+        <p>{copy.done}</p>
+      ) : (
+        <button type="button" disabled={state === 'posting'} onClick={() => void join()}>
+          {copy.button}
+        </button>
+      )}
+      {state === 'error' && <p role="alert">{copy.error}</p>}
+    </div>
+  );
+}
+
 function DailyGame() {
   const [run, setRun] = useState<DailyRun | null>(null);
   const [status, setStatus] = useState<DailyStatus>('loading');
@@ -276,7 +306,14 @@ function DailyGame() {
         const latest = current.current ?? snapshot;
         const saved = snapshot.attempt.accepted.length;
         const accepted = latest.attempt.accepted.length;
-        snapshot = { ...latest, savedMoves: saved, confirmed: finished };
+        snapshot = {
+          ...latest,
+          puzzle: finished && 'result' in result
+            ? { ...latest.puzzle, streak: result.result.streak }
+            : latest.puzzle,
+          savedMoves: saved,
+          confirmed: finished,
+        };
         replaceRun(snapshot);
         if (accepted <= saved ||
             (snapshot.attempt.outcome === null && !flushOnHide.current &&
@@ -335,18 +372,25 @@ function DailyGame() {
             <section className="result-card" aria-labelledby="daily-result">
               <h3 id="daily-result">{run.attempt.outcome === 'solved' ? STRINGS.practice.solved : STRINGS.practice.exhausted}</h3>
               <p>{STRINGS.practice.result(run.attempt.cost, run.puzzle.par)}</p>
+              {run.puzzle.streak && run.puzzle.streak.current > 0 && (
+                <p className="streak-line">
+                  {copy.streak.line(run.puzzle.streak.current, run.puzzle.streak.best)}
+                </p>
+              )}
+              {run.puzzle.dayStatus === 'live' && <p className="tomorrow-line">{copy.tomorrow}</p>}
               {run.confirmed && <p>{copy.saved}</p>}
               {run.confirmed && <ShareControl />}
+              {run.confirmed && run.puzzle.loggedIn && <JoinControl joined={run.puzzle.joined} />}
               {run.confirmed && (
                 <Suspense fallback={null}>
-                  <Leaderboard />
+                  <Leaderboard par={run.puzzle.par} />
                 </Suspense>
               )}
             </section>
           )}
           {run.puzzle.dayStatus === 'closed' && !(run.confirmed && run.attempt.outcome !== null) && (
             <Suspense fallback={null}>
-              <Leaderboard />
+              <Leaderboard par={run.puzzle.par} />
             </Suspense>
           )}
           <div className="controls">

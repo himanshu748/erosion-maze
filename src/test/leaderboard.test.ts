@@ -11,6 +11,7 @@ import {
   puzzleKey,
   stateKey,
   stateValue,
+  statsKey,
 } from '../server/core/keys';
 import { routeToMoves } from '../shared/canonical';
 import { encodeMaze } from '../shared/codec/maze';
@@ -89,6 +90,11 @@ describe('leaderboard loading', () => {
       entries: [],
       total: 0,
       you: null,
+      distribution: {
+        buckets: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        outOfMoves: 0,
+        finishers: 0,
+      },
     });
   });
 
@@ -106,7 +112,7 @@ describe('leaderboard loading', () => {
       { rank: 2, username: 'latecheap', cost: 10 },
       { rank: 3, username: 'costly', cost: 11 },
     ]);
-    expect(result.you).toEqual({ rank: 3, cost: 11 });
+    expect(result.you).toEqual({ rank: 3, cost: 11, beat: 0 });
   });
 
   test('reports a player outside the top ten and counts every solver', async () => {
@@ -125,7 +131,7 @@ describe('leaderboard loading', () => {
     if (signedIn.status !== 'ok') throw new Error('leaderboard rejected');
     expect(signedIn.entries).toHaveLength(10);
     expect(signedIn.total).toBe(11);
-    expect(signedIn.you).toEqual({ rank: 11, cost: 20 });
+    expect(signedIn.you).toEqual({ rank: 11, cost: 20, beat: 0 });
 
     const signedOut = await service().loadLeaderboard(undefined, POST_ID);
     expect(signedOut.status).toBe('ok');
@@ -160,7 +166,51 @@ describe('leaderboard loading', () => {
       entries: [],
       total: 0,
       you: null,
+      distribution: {
+        buckets: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        outOfMoves: 1,
+        finishers: 1,
+      },
     });
+  });
+
+
+
+  test('reads missing distribution buckets as zero and keeps capped and out-of-moves counts', async () => {
+    await seedDay();
+    await redis.hSet(statsKey(puzzleKey(DAY, 0)), {
+      field: '7',
+      solved: '3',
+      b0: '2',
+      b10: '1',
+      oom: '4',
+    });
+
+    const result = await service().loadLeaderboard(undefined, POST_ID);
+    expect(result.status).toBe('ok');
+    if (result.status !== 'ok') throw new Error('leaderboard rejected');
+    expect(result.distribution).toEqual({
+      buckets: [2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1],
+      outOfMoves: 4,
+      finishers: 7,
+    });
+  });
+
+  test.each([
+    { rank: 1, total: 1, beat: null },
+    { rank: 1, total: 5, beat: 100 },
+    { rank: 5, total: 5, beat: 0 },
+    { rank: 3, total: 5, beat: 50 },
+  ])('beat for rank $rank of $total is $beat', async ({ rank, total, beat }) => {
+    await seedDay();
+    for (let index = 0; index < total; index++) {
+      await addSolver(`t2_b${index}`, `beat${index}`, 10 + index, 1_000);
+    }
+
+    const result = await service().loadLeaderboard(`t2_b${rank - 1}`, POST_ID);
+    expect(result.status).toBe('ok');
+    if (result.status !== 'ok') throw new Error('leaderboard rejected');
+    expect(result.you).toEqual({ rank, cost: 10 + rank - 1, beat });
   });
 
   test('an unmapped post is unavailable', async () => {

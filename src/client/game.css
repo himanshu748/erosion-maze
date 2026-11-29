@@ -114,3 +114,93 @@ button:disabled { cursor: default; }
 .share-control p {
   margin-block: 0.35rem 0;
 }
+
+.sr-only {
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  height: 1px;
+  overflow: hidden;
+  position: absolute;
+  white-space: nowrap;
+  width: 1px;
+}
+
+.leaderboard-beat { font-weight: 700; }
+
+.distribution {
+  border-top: 1px solid ButtonBorder;
+  margin-top: 0.55rem;
+  padding-top: 0.5rem;
+}
+
+.distribution h5 {
+  font-size: 0.95rem;
+  margin: 0 0 0.4rem;
+  text-align: center;
+}
+
+.distribution ul {
+  display: grid;
+  gap: 0.22rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.distribution li {
+  align-items: center;
+  display: grid;
+  gap: 0.35rem;
+  grid-template-columns: 4.2rem 1fr 4.6rem;
+  padding: 0.1rem 0.2rem;
+}
+
+.distribution li.own {
+  border-radius: 0.35rem;
+  outline: 2px solid Highlight;
+}
+
+.distribution-label,
+.distribution-count {
+  font-size: 0.78rem;
+}
+
+.distribution-count { text-align: right; }
+
+.distribution-track {
+  background: color-mix(in srgb, CanvasText 14%, Canvas);
+  border-radius: 999px;
+  display: block;
+  height: 0.45rem;
+  overflow: hidden;
+}
+
+.distribution-bar {
+  background: Highlight;
+  border-radius: inherit;
+  display: block;
+  height: 100%;
+  transition: width 160ms ease-out;
+}
+
+.join-control {
+  margin-top: 0.55rem;
+}
+
+.join-control p {
+  margin-block: 0.35rem 0;
+}
+
+.join-control button {
+  background: Canvas;
+  color: CanvasText;
+}
+
+.streak-line,
+.tomorrow-line {
+  font-weight: 700;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .distribution-bar { transition: none; }
+}

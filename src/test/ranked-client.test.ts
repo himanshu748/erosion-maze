@@ -27,6 +27,8 @@ function fixture() {
     dayStatus: 'live',
     loggedIn: true,
     attempt: { kind: 'none' },
+    streak: null,
+    joined: false,
   };
   return { state, moves: routeToMoves(maze.side, solution.path) };
 }
