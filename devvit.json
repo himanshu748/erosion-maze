@@ -45,5 +45,6 @@
       "asUser": ["SUBMIT_COMMENT", "SUBSCRIBE_TO_SUBREDDIT"]
     }
   },
-  "scripts": { "dev": "vite build --watch", "build": "npm run build" }
+  "scripts": { "dev": "vite build --watch", "build": "npm run build" },
+  "dev": { "subreddit": "erosion_maze_dev" }
 }

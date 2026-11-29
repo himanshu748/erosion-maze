@@ -43,7 +43,27 @@ export const STRINGS = {
       unavailable: 'Leaderboard unavailable.',
       you: (rank: number, total: number) => `Your rank: ${rank} of ${total}`,
       cost: (cost: number) => `cost ${cost}`,
+      distributionTitle: 'How everyone did',
+      par: 'par',
+      over: (n: number, capped: boolean) => (capped ? `+${n}+` : `+${n}`),
+      outOfMoves: 'out of moves',
+      players: (n: number) => (n === 1 ? '1 player' : `${n} players`),
+      beat: (pct: number) => `You beat ${pct}% of solvers`,
     },
+    streak: {
+      current: (days: number) => `Streak: ${days} ${days === 1 ? 'day' : 'days'}`,
+      best: (days: number) => `Best: ${days}`,
+      line: (current: number, best: number) =>
+        best > current
+          ? `${STRINGS.daily.streak.current(current)} · ${STRINGS.daily.streak.best(best)}`
+          : STRINGS.daily.streak.current(current),
+    },
+    join: {
+      button: 'Join the community for tomorrow’s maze',
+      done: 'Joined.',
+      error: 'Could not join. Open the subreddit and join there.',
+    },
+    tomorrow: 'Your route is now part of tomorrow’s maze.',
     share: {
       button: 'Post my result as a comment',
       done: 'Result posted.',

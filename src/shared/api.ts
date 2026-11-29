@@ -81,6 +81,8 @@ export interface StateSuccess {
   readonly dayStatus: 'live' | 'closed' | 'skipped';
   readonly loggedIn: boolean;
   readonly attempt: SavedAttempt;
+  readonly streak: StreakValue | null;
+  readonly joined: boolean;
 }
 
 export type StateResponse =
@@ -97,9 +99,22 @@ export type LeaderboardResponse =
       readonly status: 'ok';
       readonly entries: readonly LeaderboardEntry[];
       readonly total: number;
-      readonly you: { readonly rank: number; readonly cost: number } | null;
+      readonly you: {
+        readonly rank: number;
+        readonly cost: number;
+        readonly beat: number | null;
+      } | null;
+      readonly distribution: {
+        readonly buckets: readonly number[];
+        readonly outOfMoves: number;
+        readonly finishers: number;
+      };
     }
   | ApiRejection<'maze_unavailable' | 'error'>;
+
+export type JoinResponse =
+  | { readonly status: 'ok' }
+  | ApiRejection<'sign_in_required' | 'error'>;
 
 export type ShareResponse =
   | { readonly status: 'ok' }

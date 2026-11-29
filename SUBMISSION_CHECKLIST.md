@@ -16,6 +16,9 @@ Do **not** publish the app. Submission is the listing URL, a demo post and the R
   - [ ] After rollover the next Evolved_Day shows the frozen Heatmap, worn cells, fallen walls and hedges consistent with the previous day's play
   - [ ] Monday is a fresh Seed_Day
   - [ ] Leaderboard rows show rank, username and cost; the player's own rank line appears when present
+  - [ ] Distribution rows show par, over-par and out-of-moves counts, with the player's bucket highlighted
+  - [ ] Percentile copy appears for a signed-in solver
+  - [ ] Join button subscribes the player and then shows Joined.
   - [ ] Streak increments after a finish
   - [ ] Share_Comment posts on the Daily_Post as the player; record which account authored it
   - [ ] Trailblazer credit awarded to the first finisher of a Canonical_Route
@@ -32,9 +35,8 @@ Do **not** publish the app. Submission is the listing URL, a demo post and the R
 
 - Results_Thread creation, stickying and sharing under that thread
 - Regenerate and Skip moderator actions
-- Leaderboard snoovatars, Distribution and Percentile views
+- Leaderboard snoovatars
 - Streak_Flair toggling
-- Join button subscription flow
 - Community_Route drawing on the Launch_Screen
 - Journeys reporting
 

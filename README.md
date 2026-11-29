@@ -4,7 +4,7 @@ A grid maze for Reddit Interactive Posts. Today's finished solves change tomorro
 
 ## Status
 
-The playable build includes the daily scheduler, ranked play, shared rollover, a player leaderboard, result comments and a moderator post-now action. These have passed local tests. The owner approved the player-facing copy in the reviewed build on November 28, 2026. A native Reddit playtest remains pending.
+The playable build includes the daily scheduler, ranked play, shared rollover, a player leaderboard with cost distribution and percentile context, streak and join controls on the result card, result comments and a moderator post-now action. These have passed local tests. The owner approved the player-facing copy in the reviewed build on November 28, 2026. A native Reddit playtest remains pending.
 
 [58.5-second local walkthrough](https://youtu.be/PjQ8wTulXtw) · [Screenshot of the local erosion preview](docs/local-erosion.png) · [Devpost project awaiting submission](https://devpost.com/software/erosion-maze)
 
@@ -33,7 +33,7 @@ npm run dev -- your-test-subreddit
 
 Open the playtest subreddit from the CLI, use its moderator menu to choose **Open practice maze**, and tap **Play** on the new post. The menu creates a practice post when a moderator explicitly asks for one. The UI runs locally in that post. The menu handler has passed local Devvit mock tests; a signed-in Reddit session still needs to verify it. See [Devvit’s playtest guide](https://developers.reddit.com/docs/guides/tools/playtest) and the [hackathon judge-access rules](https://redditgameofday2026.devpost.com/rules).
 
-For the ranked check, use the moderator menu action **Post today’s maze now** or look for the scheduled daily post after 00:01 UTC or the hourly catch-up at minute 17. Tap **Play**, make a move, reopen the post to check that progress resumes and finish the maze. The result card shows the leaderboard and can post the result as a comment. After the next UTC rollover, check that yesterday’s post is closed for scoring and today’s puzzle loads. Local tests use mock Reddit calls with the Devvit Redis test client. An ambiguous Reddit post response pauses further attempts for that day to avoid posting twice.
+For the ranked check, use the moderator menu action **Post today’s maze now** or look for the scheduled daily post after 00:01 UTC or the hourly catch-up at minute 17. Tap **Play**, make a move, reopen the post to check that progress resumes and finish the maze. The result card shows the streak, join control, leaderboard, cost distribution, percentile context and tomorrow hook, and can post the result as a comment. After the next UTC rollover, check that yesterday’s post is closed for scoring and today’s puzzle loads. Local tests use mock Reddit calls with the Devvit Redis test client. An ambiguous Reddit post response pauses further attempts for that day to avoid posting twice.
 
 ## Development
 

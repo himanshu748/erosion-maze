@@ -55,7 +55,11 @@ export function runConfiguredDaily(): Promise<DailyResult> {
 }
 
 internal.post('/scheduler/daily', async (_req, res) => {
-  res.json(await runConfiguredDaily());
+  const result = await runConfiguredDaily();
+  console.log(
+    `Daily maze run: ${result.status}${result.status === 'posted' ? ` ${result.postId}` : ''}`
+  );
+  res.json(result);
 });
 
 export async function postDailyNow(): Promise<UiResponse> {

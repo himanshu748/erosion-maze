@@ -58,6 +58,8 @@ export function restoreSignedOutDaily(postData: unknown, today: PuzzleDay): Dail
       dayStatus,
       loggedIn: false,
       attempt: { kind: 'none' },
+      streak: null,
+      joined: false,
     },
     attempt: initAttempt(maze, data.budget),
     savedMoves: 0,
