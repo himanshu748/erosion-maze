@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { reddit, redis } from '@devvit/web/server';
 import type { UiResponse } from '@devvit/web/shared';
 import { STRINGS } from '../../shared/strings';
-import { runDaily, type DailyDeps } from '../core/daily';
+import { runDaily, type DailyDeps, type DailyResult } from '../core/daily';
 
 export const internal = Router();
 
@@ -46,11 +46,33 @@ export const publishDailyPost: DailyDeps['publish'] = async (
   return post.id;
 };
 
-internal.post('/scheduler/daily', async (_req, res) => {
-  const result = await runDaily({
+export function runConfiguredDaily(): Promise<DailyResult> {
+  return runDaily({
     redis,
     publish: publishDailyPost,
     updatePostData: (id, postData) => reddit.setPostData(id, { ...postData }),
   });
-  res.json(result);
+}
+
+internal.post('/scheduler/daily', async (_req, res) => {
+  res.json(await runConfiguredDaily());
+});
+
+export async function postDailyNow(): Promise<UiResponse> {
+  try {
+    const result = await runConfiguredDaily();
+    return {
+      showToast:
+        result.status === 'posted'
+          ? STRINGS.mod.postNowSuccess
+          : STRINGS.mod.postNowError,
+    };
+  } catch (error) {
+    console.warn('Post-now action failed:', error);
+    return { showToast: STRINGS.mod.postNowError };
+  }
+}
+
+internal.post('/menu/post-now', async (_req, res) => {
+  res.json(await postDailyNow());
 });

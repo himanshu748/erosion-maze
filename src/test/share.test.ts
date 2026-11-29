@@ -52,6 +52,12 @@ describe('formatShare', () => {
     );
   });
 
+  test('a null streak omits the streak line', () => {
+    const out = formatShare({ ...base, streak: null });
+    expect(out).not.toContain('Streak:');
+    expect(out.endsWith('>!⬜⬜⬜⬜!<')).toBe(true);
+  });
+
   test('15.5 a visited Cell lights exactly its own block', () => {
     // Side 11, bands [3,2,2,2,2]: Cell (4, 5) sits in band row 1, band column 2.
     const out = formatShare({ ...base, side: 11, visited: [4 * 11 + 5] });

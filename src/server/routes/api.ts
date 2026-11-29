@@ -4,10 +4,18 @@ import type {
   ApiRejection,
   AttemptRequest,
   FinishResponse,
+  LeaderboardResponse,
   ProgressResponse,
+  ShareResponse,
   StateResponse,
 } from '../../shared/api';
-import { finishAttempt, loadState, saveProgress } from '../core/attempts';
+import {
+  finishAttempt,
+  loadLeaderboard,
+  loadState,
+  saveProgress,
+  shareResult,
+} from '../core/attempts';
 
 export const api = Router();
 
@@ -59,6 +67,26 @@ function submit(handler: AttemptHandler) {
 
 api.post('/progress', submit(saveProgress));
 api.post('/finish', submit(finishAttempt));
+
+api.get('/leaderboard', async (_req, res: Response<LeaderboardResponse>) => {
+  const { postId, userId } = context;
+  const result: LeaderboardResponse = postId
+    ? await loadLeaderboard(userId, postId)
+    : { status: 'maze_unavailable' };
+  res.status(200).json(result);
+});
+
+api.post('/share', async (_req, res: Response<ShareResponse>) => {
+  const { postId, userId } = context;
+  if (!userId) {
+    res.status(200).json({ status: 'sign_in_required' });
+    return;
+  }
+  const result: ShareResponse = postId
+    ? await shareResult(userId, postId)
+    : { status: 'maze_unavailable' };
+  res.status(200).json(result);
+});
 
 api.use((_req, res) => {
   const body: ApiRejection<'error'> = { status: 'error' };

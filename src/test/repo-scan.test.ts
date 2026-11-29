@@ -1,6 +1,6 @@
 import path from 'node:path';
 import { describe, expect, test } from 'vitest';
-import { SRC, importSpecifiers, read, rel, stripComments, walk } from './scan';
+import { ROOT, SRC, importSpecifiers, read, rel, stripComments, walk } from './scan';
 
 const TRACKERS = new Set(['src/client/track.ts', 'src/server/core/track.ts']);
 const TOKEN_FILES = new Set(['src/client/tokens.css', 'src/client/tokens.ts']);
@@ -59,5 +59,27 @@ describe('repository scans', () => {
     expect(offenders).toEqual([]);
     expect(COLOUR_LITERAL.test('color: #1a2b3c')).toBe(true);
     expect(COLOUR_LITERAL.test("getElementById('root')")).toBe(false);
+  });
+
+  test('the post-now moderator action is mapped in the manifest', () => {
+    const manifest = JSON.parse(read(path.join(ROOT, 'devvit.json'))) as {
+      readonly menu: {
+        readonly items: readonly {
+          readonly label?: string;
+          readonly location?: string;
+          readonly forUserType?: string;
+          readonly endpoint?: string;
+        }[];
+      };
+    };
+    expect(
+      manifest.menu.items.some(
+        (item) =>
+          item.label === 'Post today’s maze now' &&
+          item.location === 'subreddit' &&
+          item.forUserType === 'moderator' &&
+          item.endpoint === '/internal/menu/post-now'
+      )
+    ).toBe(true);
   });
 });

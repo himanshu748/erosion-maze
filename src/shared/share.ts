@@ -24,7 +24,7 @@ export interface ShareInput {
   /** Visited_Cell_Set of the finished attempt. */
   readonly visited: readonly number[];
   /** Current_Streak recorded when the Scored_Attempt finished. */
-  readonly streak: number;
+  readonly streak: number | null;
 }
 
 const HIT = '🟩';
@@ -55,9 +55,10 @@ export function formatShare(i: ShareInput): string {
     rows.push(`>!${row}!<`);
     rowAt += height;
   }
-  return [
+  const lines = [
     STRINGS.shareHeader(i.dayNumber, i.outcome, i.cost, i.par),
     ...rows,
-    STRINGS.shareStreak(i.streak),
-  ].join('\n\n');
+  ];
+  if (i.streak !== null) lines.push(STRINGS.shareStreak(i.streak));
+  return lines.join('\n\n');
 }
