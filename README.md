@@ -6,7 +6,11 @@ A grid maze for Reddit Interactive Posts. Today's finished solves change tomorro
 
 The playable build includes the daily scheduler, ranked play, shared rollover, a player leaderboard with cost distribution and percentile context, streak and join controls on the result card, result comments and a moderator post-now action. These have passed local tests. The owner approved the player-facing copy in the reviewed build on November 28, 2026.
 
-### 2026-11-30 native Reddit playtest on r/erosion_maze_dev (private), app v0.0.4, owner account
+### Submission status
+
+Erosion Maze was submitted to Reddit's Game of the Day hackathon on Devpost on 2026-11-30: https://devpost.com/software/erosion-maze . The demo subreddit https://www.reddit.com/r/erosion_maze_dev is public. The test post given to judges is https://www.reddit.com/r/erosion_maze_dev/comments/1y8tfaz/day_2_a_fresh_maze_for_a_new_week/ . The Devpost entry did not opt into the special prizes. The app is a private upload and is not published for review.
+
+### 2026-11-30 native Reddit playtest on r/erosion_maze_dev, app v0.0.4, owner account
 
 The scheduler created the Day 1 post at 19:17 UTC on 2026-11-29 through the hourly catch-up and the Day 2 post at 00:02 UTC on 2026-11-30 through the daily job. Day 1 showed "This day is closed for scoring" after the UTC rollover with an empty leaderboard. On Day 2 a 32-move route at par 32 saved a score. The result card showed streak 1 day, rank 1 of 1 and the distribution with 1 player at par. "Post my result as a comment" posted one comment as the player with the spoiler grid. Join returned the error state because Reddit blocks in-app subscribe for unapproved apps.
 
@@ -14,7 +18,7 @@ Posts: https://www.reddit.com/r/erosion_maze_dev/comments/1y8mw1o/ and https://w
 
 Only one account played. Multi-player ranking and next-day erosion from several players are not yet observed. The run was driven by scripted button clicks in the real webview.
 
-[58.5-second local walkthrough](https://youtu.be/PjQ8wTulXtw) · [Screenshot of the local erosion preview](docs/local-erosion.png) · [Devpost project awaiting submission](https://devpost.com/software/erosion-maze)
+[58.5-second local walkthrough](https://youtu.be/PjQ8wTulXtw) · [Screenshot of the local erosion preview](docs/local-erosion.png) · [Devpost submission](https://devpost.com/software/erosion-maze)
 
 ## How to play
 
@@ -30,7 +34,7 @@ With local test data, the daily splash rendered earlier trails without a request
 
 ## Owner playtest
 
-Use Node 24.18 or newer. From the app root, run these commands in your own terminal. Replace `your-test-subreddit` with the name of a private test subreddit you moderate, without `r/`.
+Use Node 24.18 or newer. From the app root, run these commands in your own terminal. Replace `your-test-subreddit` with the name of a test subreddit you moderate, without `r/`.
 
 ```sh
 npm ci

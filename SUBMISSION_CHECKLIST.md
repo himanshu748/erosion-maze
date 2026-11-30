@@ -1,9 +1,13 @@
 # Submission checklist: Erosion Maze, Game of the Day Hackathon
 
-Deadline: **[OWNER INPUT NEEDED]** (unverified; other plans in this workspace say 8 Dec 2026, 6:00 PM PT). Category: **[OWNER INPUT NEEDED]** (Q5).
+Deadline: **8 Dec 2026, 9:00 pm EST** per Devpost. Category: **Best Daily Game**.
 Do **not** publish the app. Submission is the listing URL, a demo post and the README. The agent never runs `npm run launch` or `devvit publish` (Req 30.3).
 
-## Before submitting
+## Submission record
+
+Submitted to Reddit's Game of the Day hackathon on Devpost on 2026-11-30: https://devpost.com/software/erosion-maze . The demo subreddit https://www.reddit.com/r/erosion_maze_dev is public. The test post given to judges is https://www.reddit.com/r/erosion_maze_dev/comments/1y8tfaz/day_2_a_fresh_maze_for_a_new_week/ . The Devpost entry did not opt into the special prizes. The app is a private upload and is not published for review.
+
+## Native verification
 
 - [x] Owner approved `PLAN.md` and the four requirement deviations (2026-11-19)
 - [x] CLI logged in as u/jhahimanshu653; template project created (tasks 1.1, 1.2)
@@ -12,7 +16,7 @@ Do **not** publish the app. Submission is the listing URL, a demo post and the R
 - [ ] Owner approved every shipped string: `src/shared/strings.ts`, Hook templates, textFallback and Share_Comment templates (Q10, Req 26.4, task 20)
 - [ ] Private upload with `npm run deploy` and a full native Reddit playtest on the private playtest subreddit.
 
-  2026-11-30 native Reddit playtest on r/erosion_maze_dev (private), app v0.0.4, owner account: the scheduler created the Day 1 post at 19:17 UTC on 2026-11-29 through the hourly catch-up and the Day 2 post at 00:02 UTC on 2026-11-30 through the daily job. Day 1 showed "This day is closed for scoring" after the UTC rollover with an empty leaderboard. On Day 2 a 32-move route at par 32 saved a score. The result card showed streak 1 day, rank 1 of 1 and the distribution with 1 player at par. "Post my result as a comment" posted one comment as the player with the spoiler grid. Join returned the error state because Reddit blocks in-app subscribe for unapproved apps. Posts: https://www.reddit.com/r/erosion_maze_dev/comments/1y8mw1o/ and https://www.reddit.com/r/erosion_maze_dev/comments/1y8tfaz/ . Only one account played, so multi-player ranking and next-day erosion from several players are not yet observed. The run was driven by scripted button clicks in the real webview.
+  2026-11-30 native Reddit playtest on r/erosion_maze_dev, app v0.0.4, owner account: the scheduler created the Day 1 post at 19:17 UTC on 2026-11-29 through the hourly catch-up and the Day 2 post at 00:02 UTC on 2026-11-30 through the daily job. Day 1 showed "This day is closed for scoring" after the UTC rollover with an empty leaderboard. On Day 2 a 32-move route at par 32 saved a score. The result card showed streak 1 day, rank 1 of 1 and the distribution with 1 player at par. "Post my result as a comment" posted one comment as the player with the spoiler grid. Join returned the error state because Reddit blocks in-app subscribe for unapproved apps. Posts: https://www.reddit.com/r/erosion_maze_dev/comments/1y8mw1o/ and https://www.reddit.com/r/erosion_maze_dev/comments/1y8tfaz/ . Only one account played, so multi-player ranking and next-day erosion from several players are not yet observed. The run was driven by scripted button clicks in the real webview.
 
   Still pending:
   - [ ] First finish is the Scored_Attempt and a second scored write is rejected or treated as already finished
@@ -44,7 +48,7 @@ Do **not** publish the app. Submission is the listing URL, a demo post and the R
 ## Submission fields
 
 - **App listing URL:** `https://developers.reddit.com/apps/erosion-maze` (resolves only after the first upload)
-- **Demo post:** permalink of a maze post in the public test subreddit
-- **Category:** [OWNER INPUT NEEDED]
+- **Demo post:** https://www.reddit.com/r/erosion_maze_dev/comments/1y8tfaz/day_2_a_fresh_maze_for_a_new_week/
+- **Category:** Best Daily Game
 - **Video:** upload per shotlist
-- **App status:** private (uploaded, never published)
+- **App status:** private upload, never published for review
