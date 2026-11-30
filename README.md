@@ -10,7 +10,7 @@ The playable build includes the daily scheduler, ranked play, shared rollover, a
 
 The scheduler created the Day 1 post at 19:17 UTC on 2026-11-29 through the hourly catch-up and the Day 2 post at 00:02 UTC on 2026-11-30 through the daily job. Day 1 showed "This day is closed for scoring" after the UTC rollover with an empty leaderboard. On Day 2 a 32-move route at par 32 saved a score. The result card showed streak 1 day, rank 1 of 1 and the distribution with 1 player at par. "Post my result as a comment" posted one comment as the player with the spoiler grid. Join returned the error state because Reddit blocks in-app subscribe for unapproved apps.
 
-Posts: [Day 1](https://www.reddit.com/r/erosion_maze_dev/comments/1y8mw1o/) · [Day 2](https://www.reddit.com/r/erosion_maze_dev/comments/1y8tfaz/)
+Posts: https://www.reddit.com/r/erosion_maze_dev/comments/1y8mw1o/ and https://www.reddit.com/r/erosion_maze_dev/comments/1y8tfaz/
 
 Only one account played. Multi-player ranking and next-day erosion from several players are not yet observed. The run was driven by scripted button clicks in the real webview.
 
