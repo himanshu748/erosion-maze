@@ -1,5 +1,33 @@
 :root {
-  --practice-worn: #d8b67a;
-  --practice-hedge: #3f7f4e;
-  --trail-heat: #f4a620;
+  color-scheme: light dark;
+  --bg: #f4ecdc;
+  --panel: #fbf6ea;
+  --ink: #2a2420;
+  --ink-dim: #6b6052;
+  --line: #b7a98f;
+  --worn: #c79a52;
+  --hedge: #3f7f4e;
+  --heat: #c97a00;
+  --accent: #2a2420;
+  --accent-ink: #f4ecdc;
+  --danger: #a8442f;
+  --practice-worn: var(--worn);
+  --practice-hedge: var(--hedge);
+  --trail-heat: var(--heat);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1d1a16;
+    --panel: #26221c;
+    --ink: #f1e7d3;
+    --ink-dim: #b9ad96;
+    --line: #5a5144;
+    --worn: #d8b67a;
+    --hedge: #6fae78;
+    --heat: #f4a620;
+    --accent: #f4a620;
+    --accent-ink: #1d1a16;
+    --danger: #e2725b;
+  }
 }

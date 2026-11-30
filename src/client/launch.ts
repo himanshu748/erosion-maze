@@ -52,28 +52,76 @@ function preview({ maze, heat, finalHeat, route }: ParsedPostData): SVGElement {
   return board;
 }
 
+function legend(parsed: ParsedPostData): HTMLElement | null {
+  const hasWorn = parsed.maze.states.includes(WORN);
+  const hasOvergrown = parsed.maze.states.includes(OVERGROWN);
+  if (!hasWorn && !hasOvergrown) return null;
+  const row = document.createElement('div');
+  row.className = 'legend';
+  const add = (kind: string, label: string) => {
+    const item = document.createElement('span');
+    const swatch = document.createElement('i');
+    swatch.className = kind;
+    item.append(swatch, document.createTextNode(label));
+    row.append(item);
+  };
+  if (hasWorn) add('worn-swatch', STRINGS.daily.legendWorn);
+  if (hasOvergrown) add('hedge-swatch', STRINGS.daily.legendOvergrown);
+  return row;
+}
+
 const root = document.getElementById('root');
 if (root) {
-  const title = document.createElement('h1');
   const postData = context?.postData;
   const daily = parsePostData(postData);
   const practice = !isDailyPost(postData);
   if (daily.ok) root.classList.add('daily');
-  title.textContent = daily.ok
-    ? `${STRINGS.gameName} · ${STRINGS.daily.number(daily.value.data.n)}`
-    : STRINGS.gameName;
+
+  const header = document.createElement('div');
+  header.className = 'app-header';
+  const label = document.createElement('p');
+  label.className = 'eyebrow';
+  label.textContent = STRINGS.gameName;
+  const title = document.createElement('h1');
+  title.textContent = daily.ok ? STRINGS.daily.number(daily.value.data.n) : STRINGS.gameName;
+  header.append(label, title);
+
   const description = document.createElement('p');
-  description.textContent = daily.ok
-    ? daily.value.data.status === 'closed' ||
-      (daily.value.data.status === 'live' && daily.value.data.day < puzzleDayFromMs(Date.now()))
-      ? STRINGS.daily.closed :
-      daily.value.data.status === 'skipped' ? STRINGS.daily.skipped : STRINGS.practice.directions
-    : practice ? STRINGS.practice.note : STRINGS.daily.unavailable;
+  description.className = 'hook';
+  if (daily.ok) {
+    const closed = daily.value.data.status === 'closed' ||
+      (daily.value.data.status === 'live' && daily.value.data.day < puzzleDayFromMs(Date.now()));
+    const activity = daily.value.finalHeat ?? daily.value.heat;
+    description.textContent = closed ? STRINGS.daily.closed :
+      daily.value.data.status === 'skipped' ? STRINGS.daily.skipped :
+      daily.value.data.seed ? STRINGS.daily.hookFresh :
+      activity.levels.some((level) => level > 0) ? STRINGS.daily.hookWorn : '';
+  } else {
+    description.textContent = practice ? STRINGS.practice.note : STRINGS.daily.unavailable;
+  }
+
+  root.replaceChildren(header);
+  if (daily.ok) {
+    const panel = document.createElement('div');
+    panel.className = 'maze-panel';
+    panel.append(preview(daily.value));
+    const chips = document.createElement('div');
+    chips.className = 'chips';
+    for (const text of [STRINGS.daily.chipPar(daily.value.data.par), STRINGS.daily.chipBudget(daily.value.data.budget)]) {
+      const chip = document.createElement('span');
+      chip.textContent = text;
+      chips.append(chip);
+    }
+    root.append(panel, chips, description);
+    const key = legend(daily.value);
+    if (key) root.append(key);
+  } else {
+    root.append(description);
+  }
+
   const play = document.createElement('button');
   play.type = 'button';
   play.textContent = STRINGS.play;
   play.addEventListener('click', (event) => requestExpandedMode(event, 'game'));
-  root.replaceChildren(title, description);
-  if (daily.ok) root.append(preview(daily.value));
   if (practice || daily.ok) root.append(play);
 }

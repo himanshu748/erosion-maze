@@ -8,11 +8,12 @@ import { addDays, mondayOf, puzzleDayFromMs, weekday, type PuzzleDay } from '../
 import { applyMove, initAttempt, visitedSet, type AttemptState } from '../shared/engine';
 import { evolve, type EvolveReport } from '../shared/erosion';
 import { generateDetailed } from '../shared/generator';
-import { DOWN, LEFT, MOVES, NORMAL, RIGHT, UP, WORN, hasWall, type Move } from '../shared/maze';
+import { DOWN, LEFT, NORMAL, RIGHT, UP, WORN, hasWall, type Move } from '../shared/maze';
 import { solve } from '../shared/solver';
 import { joinStateAfterAttempt, type JoinControlState } from '../shared/join';
 import { initialShareControlState, type ShareControlState } from '../shared/share-state';
 import { STRINGS } from '../shared/strings';
+import { swipeDirection } from '../shared/swipe';
 
 const Leaderboard = lazy(() => import('./leaderboard'));
 
@@ -34,12 +35,31 @@ function preparePractice(): Practice | null {
   return { day, initial: initAttempt(maze, moveBudget(par, weekday(day))), par };
 }
 
-function Board({ attempt }: { readonly attempt: AttemptState }) {
+function Board({ attempt, onMove }: { readonly attempt: AttemptState; readonly onMove: (direction: Move) => void }) {
   const { maze, cell } = attempt;
   const row = (index: number) => Math.floor(index / maze.side);
   const col = (index: number) => index % maze.side;
+  const pointerStart = useRef<{ readonly x: number; readonly y: number } | null>(null);
   return (
-    <svg viewBox={`0 0 ${maze.side} ${maze.side}`} role="img" aria-label={STRINGS.practice.board}>
+    <svg
+      className="board"
+      viewBox={`0 0 ${maze.side} ${maze.side}`}
+      role="img"
+      aria-label={STRINGS.practice.board}
+      onPointerDown={(event) => {
+        pointerStart.current = { x: event.clientX, y: event.clientY };
+      }}
+      onPointerUp={(event) => {
+        const start = pointerStart.current;
+        pointerStart.current = null;
+        if (!start) return;
+        const direction = swipeDirection(event.clientX - start.x, event.clientY - start.y);
+        if (direction !== null) onMove(direction);
+      }}
+      onPointerCancel={() => {
+        pointerStart.current = null;
+      }}
+    >
       {Array.from(maze.states, (state, index) => {
         const x = col(index);
         const y = row(index);
@@ -53,9 +73,58 @@ function Board({ attempt }: { readonly attempt: AttemptState }) {
       })}
       <path d={`M${maze.side} 0v${maze.side}H0`} />
       <circle cx={col(maze.start) + 0.5} cy={row(maze.start) + 0.5} r="0.35" className="start" />
-      <rect x={col(maze.exit) + 0.22} y={row(maze.exit) + 0.22} width="0.56" height="0.56" rx="0.1" className="exit" />
+      <rect x={col(maze.exit) + 0.22} y={row(maze.exit) + 0.22} width="0.56" height="0.56" rx="0.1" className={attempt.outcome === 'solved' ? 'exit solved' : 'exit'} />
       <circle cx={col(cell) + 0.5} cy={row(cell) + 0.5} r="0.25" className="player" />
     </svg>
+  );
+}
+
+const DPAD: readonly (readonly [Move, string, string])[] = [
+  [UP, 'up', '↑'],
+  [LEFT, 'left', '←'],
+  [RIGHT, 'right', '→'],
+  [DOWN, 'down', '↓'],
+];
+
+function DPad({ disabled, move }: { readonly disabled: boolean; readonly move: (direction: Move) => void }) {
+  return (
+    <div className="dpad" aria-label={STRINGS.practice.directions}>
+      {DPAD.map(([direction, position, glyph]) => (
+        <button
+          key={direction}
+          className={`dpad-${position}`}
+          type="button"
+          disabled={disabled}
+          aria-label={STRINGS.practice.moves[direction]}
+          onClick={() => move(direction)}
+        >
+          <span aria-hidden="true">{glyph}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function CostBar({ cost, budget, par }: { readonly cost: number; readonly budget: number; readonly par: number }) {
+  const ratio = Math.min(cost / budget, 1);
+  const danger = ratio >= 0.9;
+  return (
+    <div className="cost-row" role="status">
+      <span className={danger ? 'cost-track danger' : 'cost-track'} aria-hidden="true">
+        <span className="cost-fill" style={{ width: `${ratio * 100}%` }} />
+        <span className="cost-par" style={{ left: `${Math.min(par / budget, 1) * 100}%` }} />
+      </span>
+      <span>{STRINGS.practice.costOf(cost, budget)}</span>
+    </div>
+  );
+}
+
+function GameHeader({ title }: { readonly title: string }) {
+  return (
+    <header className="app-header">
+      <p className="eyebrow">{STRINGS.gameName}</p>
+      <h1>{title}</h1>
+    </header>
   );
 }
 
@@ -129,16 +198,15 @@ function PracticeGame() {
 
   return (
     <main ref={playArea} aria-label={copy.title} tabIndex={0} onKeyDown={onKeyDown}>
-      <h1>{STRINGS.gameName}</h1>
-      <h2 className="practice-title">{copy.title}</h2>
+      <GameHeader title={copy.title} />
       <p>{copy.note}</p>
       {attempt && practice ? (
         <>
           <p className="instructions">
             {preview ? copy.erosion(preview.changes.worn.length, preview.changes.wallsRemoved.length, preview.changes.newlyOvergrown.length) : copy.directions}
           </p>
-          <Board attempt={attempt} />
-          <p className="move-cost" role="status">{copy.cost(attempt.cost, attempt.budget)}</p>
+          <Board attempt={attempt} onMove={move} />
+          <CostBar cost={attempt.cost} budget={attempt.budget} par={preview?.par ?? practice.par} />
           {attempt.outcome !== null && (
             <section className="result-card" aria-labelledby="practice-result">
               <h3 id="practice-result">{attempt.outcome === 'solved' ? copy.solved : copy.exhausted}</h3>
@@ -146,13 +214,7 @@ function PracticeGame() {
               {attempt.outcome === 'solved' && !preview && <button className="primary" type="button" onClick={showErosion}>{copy.nextBoard}</button>}
             </section>
           )}
-          <div className="controls">
-            {MOVES.map((direction) => (
-              <button key={direction} type="button" disabled={attempt.outcome !== null} onClick={() => move(direction)}>
-                {copy.moves[direction]}
-              </button>
-            ))}
-          </div>
+          <DPad disabled={attempt.outcome !== null} move={move} />
           <div className="controls">
             <button type="button" onClick={reset}>{copy.reset}</button>
           </div>
@@ -374,16 +436,15 @@ function DailyGame() {
 
   return (
     <main ref={playArea} aria-label={STRINGS.gameName} tabIndex={0} onKeyDown={onKeyDown}>
-      <h1>{STRINGS.gameName}</h1>
       {run && (
         <>
-          <h2 className="practice-title">{copy.number(run.puzzle.dayNumber)}</h2>
+          <GameHeader title={copy.number(run.puzzle.dayNumber)} />
           <p className="instructions">{run.puzzle.dayStatus === 'closed' ? copy.closed :
             run.puzzle.dayStatus === 'skipped' ? copy.skipped :
               STRINGS.practice.directions}</p>
           {run.puzzle.dayStatus === 'live' && !run.puzzle.loggedIn && <p>{copy.signedOut}</p>}
-          <Board attempt={run.attempt} />
-          <p className="move-cost">{STRINGS.practice.cost(run.attempt.cost, run.attempt.budget)}</p>
+          <Board attempt={run.attempt} onMove={move} />
+          <CostBar cost={run.attempt.cost} budget={run.attempt.budget} par={run.puzzle.par} />
           {run.attempt.outcome !== null && (run.confirmed || !run.puzzle.loggedIn) && (
             <section className="result-card" aria-labelledby="daily-result">
               <h3 id="daily-result">{run.attempt.outcome === 'solved' ? STRINGS.practice.solved : STRINGS.practice.exhausted}</h3>
@@ -409,13 +470,7 @@ function DailyGame() {
               <Leaderboard par={run.puzzle.par} />
             </Suspense>
           )}
-          <div className="controls">
-            {MOVES.map((direction) => (
-              <button type="button" key={direction} disabled={!playing} onClick={() => move(direction)}>
-                {STRINGS.practice.moves[direction]}
-              </button>
-            ))}
-          </div>
+          <DPad disabled={!playing} move={move} />
         </>
       )}
       <p role="status">{status === 'loading' ? copy.loading : status === 'saving' ? copy.saving :
