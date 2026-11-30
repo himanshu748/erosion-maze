@@ -83,6 +83,7 @@ export interface StateSuccess {
   readonly attempt: SavedAttempt;
   readonly streak: StreakValue | null;
   readonly joined: boolean;
+  readonly shared: boolean;
   readonly subreddit: string | null;
 }
 

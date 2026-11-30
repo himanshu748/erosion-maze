@@ -150,3 +150,35 @@ describe('share comments', () => {
     expect(await redis.hGet(key, 't2_u')).toBe('1');
   });
 });
+
+describe('shared state restore', () => {
+  test('state is false before a successful share and true after it', async () => {
+    const fx = await seedDay();
+    await finish(fx);
+    commentMock();
+    const svc = service();
+
+    const before = await svc.loadState('t2_u', POST_ID, true, fixedClock(NOW));
+    expect(before).toMatchObject({ status: 'ok', shared: false });
+
+    expect(await svc.shareResult('t2_u', POST_ID, fixedClock(NOW))).toEqual({
+      status: 'ok',
+    });
+    const after = await svc.loadState('t2_u', POST_ID, true, fixedClock(NOW));
+    expect(after).toMatchObject({ status: 'ok', shared: true });
+  });
+
+  test('state is false again when a failed comment releases the claim', async () => {
+    const fx = await seedDay();
+    await finish(fx);
+    vi.spyOn(reddit, 'submitComment').mockRejectedValueOnce(new Error('comment failed'));
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const svc = service();
+
+    expect(await svc.shareResult('t2_u', POST_ID, fixedClock(NOW))).toEqual({
+      status: 'error',
+    });
+    const state = await svc.loadState('t2_u', POST_ID, true, fixedClock(NOW));
+    expect(state).toMatchObject({ status: 'ok', shared: false });
+  });
+});

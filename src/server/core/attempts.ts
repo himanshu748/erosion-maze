@@ -718,6 +718,10 @@ export function createAttempts(deps: AttemptsDeps) {
         const joined = userId
           ? (await client.hGet(JOINED, userId).catch(() => undefined)) === '1'
           : false;
+        const shared =
+          userId && attempt.kind === 'finished'
+            ? (await client.hGet(shareKey(active.pk), userId).catch(() => undefined)) === '1'
+            : false;
         return {
           status: 'ok',
           day: active.day,
@@ -734,6 +738,7 @@ export function createAttempts(deps: AttemptsDeps) {
           attempt,
           streak,
           joined,
+          shared,
           subreddit: context.subredditName ?? null,
         };
       } catch (error) {
