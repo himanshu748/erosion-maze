@@ -47,6 +47,7 @@ p { margin: 0 0 1rem; }
   background: var(--panel);
   border: 1px solid var(--line);
   border-radius: 0.75rem;
+  box-sizing: border-box;
   margin: 0 auto 0.75rem;
   padding: 0.5rem;
   width: min(100%, 58vh);
