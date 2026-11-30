@@ -11,6 +11,7 @@ import { generateDetailed } from '../shared/generator';
 import { DOWN, LEFT, MOVES, NORMAL, RIGHT, UP, WORN, hasWall, type Move } from '../shared/maze';
 import { solve } from '../shared/solver';
 import { joinStateAfterAttempt, type JoinControlState } from '../shared/join';
+import { initialShareControlState, type ShareControlState } from '../shared/share-state';
 import { STRINGS } from '../shared/strings';
 
 const Leaderboard = lazy(() => import('./leaderboard'));
@@ -163,8 +164,8 @@ function PracticeGame() {
 
 type DailyStatus = 'loading' | 'ready' | 'saving' | 'retry' | 'reload';
 
-function ShareControl() {
-  const [state, setState] = useState<'idle' | 'posting' | 'done' | 'error'>('idle');
+function ShareControl({ shared }: { readonly shared: boolean }) {
+  const [state, setState] = useState<ShareControlState>(() => initialShareControlState(shared));
   const copy = STRINGS.daily.share;
 
   async function postShare() {
@@ -394,7 +395,7 @@ function DailyGame() {
               )}
               {run.confirmed && run.puzzle.dayStatus === 'live' && <p className="tomorrow-line">{copy.tomorrow}</p>}
               {run.confirmed && <p>{copy.saved}</p>}
-              {run.confirmed && <ShareControl />}
+              {run.confirmed && <ShareControl shared={run.puzzle.shared} />}
               {run.confirmed && run.puzzle.loggedIn && <JoinControl joined={run.puzzle.joined} subreddit={run.puzzle.subreddit} />}
               {run.confirmed && (
                 <Suspense fallback={null}>

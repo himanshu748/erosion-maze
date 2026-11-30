@@ -29,6 +29,7 @@ function fixture() {
     attempt: { kind: 'none' },
     streak: null,
     joined: false,
+    shared: false,
     subreddit: 'erosion_maze_dev',
   };
   return { state, moves: routeToMoves(maze.side, solution.path) };
