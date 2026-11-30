@@ -61,7 +61,8 @@ export const STRINGS = {
     join: {
       button: 'Join the community for tomorrow’s maze',
       done: 'Joined.',
-      error: 'Could not join. Open the subreddit and join there.',
+      error: 'Joining from here is unavailable right now.',
+      open: 'Open the community to join',
     },
     tomorrow: 'Your route is now part of tomorrow’s maze.',
     share: {

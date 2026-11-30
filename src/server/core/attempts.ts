@@ -734,6 +734,7 @@ export function createAttempts(deps: AttemptsDeps) {
           attempt,
           streak,
           joined,
+          subreddit: context.subredditName ?? null,
         };
       } catch (error) {
         warn('state load failed', error);

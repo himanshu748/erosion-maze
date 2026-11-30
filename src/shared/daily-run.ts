@@ -60,6 +60,7 @@ export function restoreSignedOutDaily(postData: unknown, today: PuzzleDay): Dail
       attempt: { kind: 'none' },
       streak: null,
       joined: false,
+      subreddit: null,
     },
     attempt: initAttempt(maze, data.budget),
     savedMoves: 0,

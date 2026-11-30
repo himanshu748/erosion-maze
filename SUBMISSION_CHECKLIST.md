@@ -10,8 +10,11 @@ Do **not** publish the app. Submission is the listing URL, a demo post and the R
 - [x] App name chosen and set in `devvit.json` and `package.json`: `erosion-maze`
 - [ ] `npm test` and `npm run build` pass from `erosion-maze/` (type check, CommonJS server check and bundle budgets included)
 - [ ] Owner approved every shipped string: `src/shared/strings.ts`, Hook templates, textFallback and Share_Comment templates (Q10, Req 26.4, task 20)
-- [ ] Private upload with `npm run deploy` and a full native Reddit playtest on the private playtest subreddit. Native Reddit playtest is still pending:
-  - [ ] Daily_Post created by the scheduler or the **Post today’s maze now** moderator action, with the correct "Day N · Hook" title and Launch_Screen
+- [ ] Private upload with `npm run deploy` and a full native Reddit playtest on the private playtest subreddit.
+
+  2026-11-30 native Reddit playtest on r/erosion_maze_dev (private), app v0.0.4, owner account: the scheduler created the Day 1 post at 19:17 UTC on 2026-11-29 through the hourly catch-up and the Day 2 post at 00:02 UTC on 2026-11-30 through the daily job. Day 1 showed "This day is closed for scoring" after the UTC rollover with an empty leaderboard. On Day 2 a 32-move route at par 32 saved a score. The result card showed streak 1 day, rank 1 of 1 and the distribution with 1 player at par. "Post my result as a comment" posted one comment as the player with the spoiler grid. Join returned the error state because Reddit blocks in-app subscribe for unapproved apps. Posts: https://www.reddit.com/r/erosion_maze_dev/comments/1y8mw1o/ and https://www.reddit.com/r/erosion_maze_dev/comments/1y8tfaz/ . Only one account played, so multi-player ranking and next-day erosion from several players are not yet observed. The run was driven by scripted button clicks in the real webview.
+
+  Still pending:
   - [ ] First finish is the Scored_Attempt and a second scored write is rejected or treated as already finished
   - [ ] After rollover the next Evolved_Day shows the frozen Heatmap, worn cells, fallen walls and hedges consistent with the previous day's play
   - [ ] Monday is a fresh Seed_Day
@@ -19,8 +22,6 @@ Do **not** publish the app. Submission is the listing URL, a demo post and the R
   - [ ] Distribution rows show par, over-par and out-of-moves counts, with the player's bucket highlighted
   - [ ] Percentile copy appears for a signed-in solver
   - [ ] Join button subscribes the player and then shows Joined.
-  - [ ] Streak increments after a finish
-  - [ ] Share_Comment posts on the Daily_Post as the player; record which account authored it
   - [ ] Trailblazer credit awarded to the first finisher of a Canonical_Route
   - [ ] Logged-out play works end to end
   - [ ] **Open practice maze** and **Post today’s maze now** moderator actions work

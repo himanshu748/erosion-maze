@@ -1,4 +1,4 @@
-import { context } from '@devvit/web/client';
+import { context, navigateTo } from '@devvit/web/client';
 import { StrictMode, Suspense, lazy, useCallback, useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { createRoot } from 'react-dom/client';
 import { isDailyPost, rankedSaveRequest, restoreDailyRun, restoreSignedOutDaily, shouldSaveProgress, type DailyRun, type RankedRequestKind } from '../shared/daily-run';
@@ -10,6 +10,7 @@ import { evolve, type EvolveReport } from '../shared/erosion';
 import { generateDetailed } from '../shared/generator';
 import { DOWN, LEFT, MOVES, NORMAL, RIGHT, UP, WORN, hasWall, type Move } from '../shared/maze';
 import { solve } from '../shared/solver';
+import { joinStateAfterAttempt, type JoinControlState } from '../shared/join';
 import { STRINGS } from '../shared/strings';
 
 const Leaderboard = lazy(() => import('./leaderboard'));
@@ -188,9 +189,10 @@ function ShareControl() {
   );
 }
 
-function JoinControl({ joined }: { readonly joined: boolean }) {
-  const [state, setState] = useState<'ready' | 'posting' | 'done' | 'error'>(joined ? 'done' : 'ready');
+function JoinControl({ joined, subreddit }: { readonly joined: boolean; readonly subreddit: string | null }) {
+  const [state, setState] = useState<JoinControlState>(joined ? 'done' : 'ready');
   const copy = STRINGS.daily.join;
+  const community = subreddit ?? context.subredditName ?? null;
 
   async function join() {
     setState('posting');
@@ -198,22 +200,30 @@ function JoinControl({ joined }: { readonly joined: boolean }) {
       const response = await fetch('/api/join', { method: 'POST' });
       if (!response.ok) throw new Error('Join request failed');
       const result = (await response.json()) as JoinResponse;
-      setState(result.status === 'ok' ? 'done' : 'error');
+      setState(joinStateAfterAttempt(result.status === 'ok'));
     } catch {
-      setState('error');
+      setState(joinStateAfterAttempt(false));
     }
   }
 
   return (
     <div className="join-control">
-      {state === 'done' ? (
-        <p>{copy.done}</p>
-      ) : (
+      {state === 'done' && <p>{copy.done}</p>}
+      {(state === 'ready' || state === 'posting') && (
         <button type="button" disabled={state === 'posting'} onClick={() => void join()}>
           {copy.button}
         </button>
       )}
-      {state === 'error' && <p role="alert">{copy.error}</p>}
+      {state === 'fallback' && (
+        <>
+          <p role="alert">{copy.error}</p>
+          {community && (
+            <button type="button" onClick={() => navigateTo(`https://www.reddit.com/r/${community}/`)}>
+              {copy.open}
+            </button>
+          )}
+        </>
+      )}
     </div>
   );
 }
@@ -385,7 +395,7 @@ function DailyGame() {
               {run.confirmed && run.puzzle.dayStatus === 'live' && <p className="tomorrow-line">{copy.tomorrow}</p>}
               {run.confirmed && <p>{copy.saved}</p>}
               {run.confirmed && <ShareControl />}
-              {run.confirmed && run.puzzle.loggedIn && <JoinControl joined={run.puzzle.joined} />}
+              {run.confirmed && run.puzzle.loggedIn && <JoinControl joined={run.puzzle.joined} subreddit={run.puzzle.subreddit} />}
               {run.confirmed && (
                 <Suspense fallback={null}>
                   <Leaderboard par={run.puzzle.par} />
