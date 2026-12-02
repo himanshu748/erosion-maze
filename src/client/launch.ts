@@ -119,6 +119,10 @@ if (root) {
     if (daily.value.data.status !== 'skipped') actions.append(expandedButton('View results', 'game'));
     addTodayMazeButton(actions);
     root.append(description, actions);
+  } else if (daily.ok) {
+    const play = expandedButton(STRINGS.play, 'game');
+    play.className = 'daily-play';
+    root.append(play);
   }
   if (daily.ok && (!archived || daily.value.finalHeat)) {
     const panel = document.createElement('div');
@@ -139,7 +143,6 @@ if (root) {
     if (key) root.append(key);
   } else if (!archived) {
     root.append(description);
+    if (practice) root.append(expandedButton(STRINGS.play, 'game'));
   }
-
-  if (!archived && (practice || daily.ok)) root.append(expandedButton(STRINGS.play, 'game'));
 }
