@@ -22,7 +22,7 @@ Only one account played. Multi-player ranking and next-day erosion from several 
 
 ## How to play
 
-For a ranked run, open the latest daily maze in [r/erosion_maze_dev](https://www.reddit.com/r/erosion_maze_dev/new/) and select **Play**. The submitted Day 2 post is a fixed link to that day's maze and closes for scoring after its UTC day. To try the game's erosion mechanic without a Reddit account, use the local practice build below.
+Open the [submitted Day 2 post](https://www.reddit.com/r/erosion_maze_dev/comments/1y8tfaz/day_2_a_fresh_maze_for_a_new_week/) and choose **Play today's maze** for the current ranked run, **View results** for the archive, or **Open practice maze** to play without saving a score. If no ranked maze is live, **Browse daily mazes** opens the [subreddit feed](https://www.reddit.com/r/erosion_maze_dev/new/). See the [Devvit app listing](https://developers.reddit.com/apps/erosion-maze) or use the local practice build below.
 
 Move the token from the ring to the square with the direction buttons or arrow keys. Normal and worn cells cost one move, hedges cost two, and a wall costs nothing. After you reach the exit, choose **See how this run changes the next maze**. The same erosion engine planned for the daily game turns your route into a one-player snapshot. You can play the next maze or restart.
 
