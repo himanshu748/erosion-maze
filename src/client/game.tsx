@@ -14,6 +14,7 @@ import { joinStateAfterAttempt, type JoinControlState } from '../shared/join';
 import { initialShareControlState, type ShareControlState } from '../shared/share-state';
 import { STRINGS } from '../shared/strings';
 import { swipeDirection } from '../shared/swipe';
+import { addTodayMazeButton, practiceLabel } from './archive';
 
 const Leaderboard = lazy(() => import('./leaderboard'));
 
@@ -291,7 +292,19 @@ function JoinControl({ joined, subreddit }: { readonly joined: boolean; readonly
   );
 }
 
-function DailyGame() {
+function ArchiveActions({ onPractice }: { readonly onPractice: () => void }) {
+  const today = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const container = today.current;
+    if (container) return addTodayMazeButton(container);
+  }, []);
+  return <div className="archive-actions">
+    <div ref={today} />
+    <button type="button" onClick={onPractice}>{practiceLabel}</button>
+  </div>;
+}
+
+function DailyGame({ onPractice }: { readonly onPractice: () => void }) {
   const [run, setRun] = useState<DailyRun | null>(null);
   const [status, setStatus] = useState<DailyStatus>('loading');
   const current = useRef<DailyRun | null>(null);
@@ -443,8 +456,10 @@ function DailyGame() {
             run.puzzle.dayStatus === 'skipped' ? copy.skipped :
               STRINGS.practice.directions}</p>
           {run.puzzle.dayStatus === 'live' && !run.puzzle.loggedIn && <p>{copy.signedOut}</p>}
-          <Board attempt={run.attempt} onMove={move} />
-          <CostBar cost={run.attempt.cost} budget={run.attempt.budget} par={run.puzzle.par} />
+          {run.puzzle.dayStatus === 'live' ? <>
+            <Board attempt={run.attempt} onMove={move} />
+            <CostBar cost={run.attempt.cost} budget={run.attempt.budget} par={run.puzzle.par} />
+          </> : <ArchiveActions onPractice={onPractice} />}
           {run.attempt.outcome !== null && (run.confirmed || !run.puzzle.loggedIn) && (
             <section className="result-card" aria-labelledby="daily-result">
               <h3 id="daily-result">{run.attempt.outcome === 'solved' ? STRINGS.practice.solved : STRINGS.practice.exhausted}</h3>
@@ -460,17 +475,17 @@ function DailyGame() {
               {run.confirmed && run.puzzle.loggedIn && <JoinControl joined={run.puzzle.joined} subreddit={run.puzzle.subreddit} />}
               {run.confirmed && (
                 <Suspense fallback={null}>
-                  <Leaderboard par={run.puzzle.par} />
+                  <Leaderboard par={run.puzzle.par} archived={run.puzzle.dayStatus === 'closed'} />
                 </Suspense>
               )}
             </section>
           )}
           {run.puzzle.dayStatus === 'closed' && !(run.confirmed && run.attempt.outcome !== null) && (
             <Suspense fallback={null}>
-              <Leaderboard par={run.puzzle.par} />
+              <Leaderboard par={run.puzzle.par} archived />
             </Suspense>
           )}
-          <DPad disabled={!playing} move={move} />
+          {run.puzzle.dayStatus === 'live' && <DPad disabled={!playing} move={move} />}
         </>
       )}
       <p role="status">{status === 'loading' ? copy.loading : status === 'saving' ? copy.saving :
@@ -481,15 +496,18 @@ function DailyGame() {
   );
 }
 
-export function App() {
-  return isDailyPost(context?.postData) ? <DailyGame /> : <PracticeGame />;
+export function App({ practiceEntry = false }: { readonly practiceEntry?: boolean }) {
+  const [practice, setPractice] = useState(practiceEntry);
+  return !practice && isDailyPost(context?.postData)
+    ? <DailyGame onPractice={() => setPractice(true)} />
+    : <PracticeGame />;
 }
 
 const root = document.getElementById('root');
 if (root) {
   createRoot(root).render(
     <StrictMode>
-      <App />
+      <App practiceEntry={root.hasAttribute('data-practice')} />
     </StrictMode>
   );
 }

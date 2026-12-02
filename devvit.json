@@ -5,7 +5,8 @@
     "dir": "dist/client",
     "entrypoints": {
       "default": { "entry": "launch.html", "height": "tall" },
-      "game": { "entry": "game.html" }
+      "game": { "entry": "game.html" },
+      "practice": { "entry": "practice.html" }
     }
   },
   "server": { "dir": "dist/server", "entry": "index.cjs" },

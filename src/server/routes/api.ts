@@ -1,4 +1,4 @@
-import { context } from '@devvit/web/server';
+import { context, redis } from '@devvit/web/server';
 import { Router, type Request, type Response } from 'express';
 import type {
   ApiRejection,
@@ -18,8 +18,16 @@ import {
   saveProgress,
   shareResult,
 } from '../core/attempts';
+import { todaysMazePost } from '../core/daily';
 
 export const api = Router();
+
+api.get('/today', async (_req, res) => {
+  const postId = context.subredditName?.toLowerCase() === 'erosion_maze_dev'
+    ? await todaysMazePost(redis).catch(() => null)
+    : null;
+  res.status(200).json({ postId });
+});
 
 api.get('/state', async (req, res: Response<StateResponse>) => {
   const { postId, userId } = context;

@@ -6,6 +6,7 @@ import { STRINGS } from '../shared/strings';
 type BoardState =
   | { readonly kind: 'loading' }
   | { readonly kind: 'error' }
+  | { readonly kind: 'maze-unavailable' }
   | {
       readonly kind: 'ok';
       readonly entries: readonly {
@@ -69,7 +70,7 @@ function Distribution({
   );
 }
 
-export default function Leaderboard({ par }: { readonly par: number }) {
+export default function Leaderboard({ par, archived }: { readonly par: number; readonly archived: boolean }) {
   const [state, setState] = useState<BoardState>({ kind: 'loading' });
   const started = useRef(false);
   const copy = STRINGS.daily.leaderboard;
@@ -82,6 +83,10 @@ export default function Leaderboard({ par }: { readonly par: number }) {
         const response = await fetch('/api/leaderboard');
         if (!response.ok) throw new Error('Leaderboard request failed');
         const result = (await response.json()) as LeaderboardResponse;
+        if (result.status === 'maze_unavailable') {
+          setState({ kind: 'maze-unavailable' });
+          return;
+        }
         if (result.status !== 'ok') throw new Error('Leaderboard unavailable');
         setState({
           kind: 'ok',
@@ -98,12 +103,13 @@ export default function Leaderboard({ par }: { readonly par: number }) {
 
   return (
     <section className="leaderboard" aria-labelledby="leaderboard-title">
-      <h4 id="leaderboard-title">{copy.title}</h4>
+      <h4 id="leaderboard-title">{archived ? copy.archiveTitle : copy.title}</h4>
       {state.kind === 'error' && <p>{copy.unavailable}</p>}
+      {state.kind === 'maze-unavailable' && <p role="status">{archived ? copy.archiveUnavailable : copy.unavailable}</p>}
       {state.kind === 'ok' && (
         <>
           {state.entries.length === 0 ? (
-            <p>{copy.empty}</p>
+            <p>{archived ? copy.archiveEmpty : copy.empty}</p>
           ) : (
             <ol>
               {state.entries.map((entry) => (

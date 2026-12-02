@@ -3,7 +3,7 @@ import { reddit, redis } from '@devvit/web/server';
 import { expect, vi } from 'vitest';
 import { createAttempts } from '../server/core/attempts';
 import { fixedClock } from '../server/core/clock';
-import { runDaily, type DailyDeps } from '../server/core/daily';
+import { runDaily, todaysMazePost, type DailyDeps } from '../server/core/daily';
 import {
   DAYS,
   POSTS,
@@ -33,6 +33,20 @@ function setup() {
   const updatePostData = vi.fn<DailyDeps['updatePostData']>(async () => {});
   return { redis, publish, updatePostData };
 }
+
+test("today's destination resolves only a posted and live UTC maze", async () => {
+  const deps = setup();
+  const monday = atStart(MONDAY);
+  const tuesday = atStart(addDays(MONDAY, 1));
+  expect(await todaysMazePost(redis, monday)).toBeNull();
+  await runDaily(deps, monday);
+  expect(await todaysMazePost(redis, monday)).toBe(POST);
+  expect(await todaysMazePost(redis, tuesday)).toBeNull();
+  await runDaily(deps, tuesday);
+  expect(await todaysMazePost(redis, tuesday)).toBe('t3_maze2');
+  await redis.set(stateKey(addDays(MONDAY, 1)), 'skipped:0');
+  expect(await todaysMazePost(redis, tuesday)).toBeNull();
+});
 
 test('overlapping ticks create one Reddit post and bind it to the ranked state', async () => {
   const deps = setup();

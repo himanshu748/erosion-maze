@@ -6,6 +6,7 @@ const mocked = vi.hoisted(() => ({
   identity: {
     postId: 't3_ranked' as string | undefined,
     userId: 't2_player' as string | undefined,
+    subredditName: 'erosion_maze_dev',
   },
   loadState: vi.fn(),
   saveProgress: vi.fn(),
@@ -13,9 +14,11 @@ const mocked = vi.hoisted(() => ({
   joinCommunity: vi.fn(),
   loadLeaderboard: vi.fn(),
   shareResult: vi.fn(),
+  todaysMazePost: vi.fn(),
 }));
 
-vi.mock('@devvit/web/server', () => ({ context: mocked.identity }));
+vi.mock('@devvit/web/server', () => ({ context: mocked.identity, redis: {} }));
+vi.mock('../server/core/daily', () => ({ todaysMazePost: mocked.todaysMazePost }));
 vi.mock('../server/core/attempts', () => ({
   loadState: mocked.loadState,
   saveProgress: mocked.saveProgress,
@@ -52,6 +55,16 @@ beforeEach(() => {
   vi.resetAllMocks();
   mocked.identity.postId = 't3_ranked';
   mocked.identity.userId = 't2_player';
+  mocked.identity.subredditName = 'erosion_maze_dev';
+});
+
+test('today resolves without sign-in and cannot link across subreddits', async () => {
+  mocked.identity.userId = undefined;
+  mocked.todaysMazePost.mockResolvedValue('t3_today');
+  expect(await request('GET', '/today')).toEqual({ status: 200, body: { postId: 't3_today' } });
+  mocked.identity.subredditName = 'other';
+  expect(await request('GET', '/today')).toEqual({ status: 200, body: { postId: null } });
+  expect(mocked.todaysMazePost).toHaveBeenCalledTimes(1);
 });
 
 test('state uses Devvit identity and honors the first-load query', async () => {

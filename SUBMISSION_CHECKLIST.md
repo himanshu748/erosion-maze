@@ -12,7 +12,7 @@ Submitted to Reddit's Game of the Day hackathon on Devpost on 2026-11-30: https:
 - [x] Owner approved `PLAN.md` and the four requirement deviations (2026-11-19)
 - [x] CLI logged in as u/jhahimanshu653; template project created (tasks 1.1, 1.2)
 - [x] App name chosen and set in `devvit.json` and `package.json`: `erosion-maze`
-- [ ] `npm test` and `npm run build` pass from `erosion-maze/` (type check, CommonJS server check and bundle budgets included)
+- [x] `npm test` and `npm run build` pass from `erosion-maze/` (233 tests passed on 2026-12-02; type check, CommonJS server check and bundle budgets included)
 - [ ] Owner approved every shipped string: `src/shared/strings.ts`, Hook templates, textFallback and Share_Comment templates (Q10, Req 26.4, task 20)
 - [ ] Private upload with `npm run deploy` and a full native Reddit playtest on the private playtest subreddit.
 

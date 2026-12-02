@@ -121,3 +121,9 @@ button {
   padding: 0.45rem 1.5rem;
   width: 100%;
 }
+
+.archive-actions { display: grid; gap: 0.5rem; margin-bottom: 0.75rem; }
+.archive-actions button:not(.primary) {
+  background: transparent;
+  color: var(--ink);
+}

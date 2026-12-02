@@ -164,6 +164,8 @@ button {
 
 button:disabled { cursor: default; opacity: 0.58; }
 
+.archive-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+
 .dpad button {
   font-weight: 700;
   height: 56px;
