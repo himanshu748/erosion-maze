@@ -71,6 +71,14 @@ function legend(parsed: ParsedPostData): HTMLElement | null {
   return row;
 }
 
+function expandedButton(text: string, entry: 'game' | 'practice'): HTMLButtonElement {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.textContent = text;
+  button.addEventListener('click', (event) => requestExpandedMode(event, entry));
+  return button;
+}
+
 const root = document.getElementById('root');
 if (root) {
   const postData = context?.postData;
@@ -104,35 +112,34 @@ if (root) {
   }
 
   root.replaceChildren(header);
-  if (daily.ok && !archived) {
-    const panel = document.createElement('div');
-    panel.className = 'maze-panel';
-    panel.append(preview(daily.value));
-    const chips = document.createElement('div');
-    chips.className = 'chips';
-    for (const text of [STRINGS.daily.chipPar(daily.value.data.par), STRINGS.daily.chipBudget(daily.value.data.budget)]) {
-      const chip = document.createElement('span');
-      chip.textContent = text;
-      chips.append(chip);
-    }
-    root.append(panel, chips, description);
-    const key = legend(daily.value);
-    if (key) root.append(key);
-  } else {
-    root.append(description);
-  }
-
-  const play = document.createElement('button');
-  play.type = 'button';
-  play.textContent = archived ? practiceLabel : STRINGS.play;
-  play.addEventListener('click', (event) => requestExpandedMode(event, archived ? 'practice' : 'game'));
   if (archived) {
     const actions = document.createElement('div');
     actions.className = 'archive-actions';
-    actions.append(play);
+    actions.append(expandedButton(practiceLabel, 'practice'));
+    if (daily.value.data.status !== 'skipped') actions.append(expandedButton('View results', 'game'));
     addTodayMazeButton(actions);
-    root.append(actions);
-  } else if (practice || daily.ok) {
-    root.append(play);
+    root.append(description, actions);
   }
+  if (daily.ok && (!archived || daily.value.finalHeat)) {
+    const panel = document.createElement('div');
+    panel.className = 'maze-panel';
+    panel.append(preview(daily.value));
+    root.append(panel);
+    if (!archived) {
+      const chips = document.createElement('div');
+      chips.className = 'chips';
+      for (const text of [STRINGS.daily.chipPar(daily.value.data.par), STRINGS.daily.chipBudget(daily.value.data.budget)]) {
+        const chip = document.createElement('span');
+        chip.textContent = text;
+        chips.append(chip);
+      }
+      root.append(chips, description);
+    }
+    const key = legend(daily.value);
+    if (key) root.append(key);
+  } else if (!archived) {
+    root.append(description);
+  }
+
+  if (!archived && (practice || daily.ok)) root.append(expandedButton(STRINGS.play, 'game'));
 }

@@ -13,14 +13,24 @@ export function addTodayMazeButton(container: HTMLElement): (() => void) | undef
   button.addEventListener('click', () => navigateTo(target));
   container.prepend(button);
   const controller = new AbortController();
-  void fetch('/api/today', { signal: AbortSignal.any([controller.signal, AbortSignal.timeout(3000)]) }).then(async response => {
-    if (!response.ok) return;
-    const { postId } = await response.json();
-    if (typeof postId !== 'string' || !/^t3_[a-z0-9]+$/i.test(postId) || postId === context?.postId) return;
-    target = `https://www.reddit.com/r/erosion_maze_dev/comments/${postId.slice(3)}/`;
-    button.textContent = "Play today's maze";
-  }).catch(() => {});
+  const timeout = setTimeout(() => controller.abort(), 3000);
+  async function loadToday() {
+    try {
+      const response = await fetch('/api/today', { signal: controller.signal });
+      if (!response.ok) return;
+      const { postId } = await response.json();
+      if (controller.signal.aborted || typeof postId !== 'string' || !/^t3_[a-z0-9]+$/i.test(postId) || postId === context?.postId) return;
+      target = `https://www.reddit.com/r/erosion_maze_dev/comments/${postId.slice(3)}/`;
+      button.textContent = "Play today's maze";
+    } catch {
+      // The subreddit feed remains available.
+    } finally {
+      clearTimeout(timeout);
+    }
+  }
+  void loadToday();
   return () => {
+    clearTimeout(timeout);
     controller.abort();
     button.remove();
   };
