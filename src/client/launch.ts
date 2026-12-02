@@ -4,6 +4,7 @@ import { puzzleDayFromMs } from '../shared/date';
 import { LEFT, UP, WORN, OVERGROWN, adjacent, hasWall } from '../shared/maze';
 import { parsePostData, type ParsedPostData } from '../shared/postdata';
 import { STRINGS } from '../shared/strings';
+import { addTodayMazeButton, practiceLabel } from './archive';
 
 function shape(name: string, attrs: Record<string, string | number>): SVGElement {
   const element = document.createElementNS('http://www.w3.org/2000/svg', name);
@@ -75,7 +76,9 @@ if (root) {
   const postData = context?.postData;
   const daily = parsePostData(postData);
   const practice = !isDailyPost(postData);
-  if (daily.ok) root.classList.add('daily');
+  const archived = daily.ok && (daily.value.data.status !== 'live' ||
+    daily.value.data.day < puzzleDayFromMs(Date.now()));
+  if (daily.ok && !archived) root.classList.add('daily');
 
   const header = document.createElement('div');
   header.className = 'app-header';
@@ -101,7 +104,7 @@ if (root) {
   }
 
   root.replaceChildren(header);
-  if (daily.ok) {
+  if (daily.ok && !archived) {
     const panel = document.createElement('div');
     panel.className = 'maze-panel';
     panel.append(preview(daily.value));
@@ -121,7 +124,15 @@ if (root) {
 
   const play = document.createElement('button');
   play.type = 'button';
-  play.textContent = STRINGS.play;
-  play.addEventListener('click', (event) => requestExpandedMode(event, 'game'));
-  if (practice || daily.ok) root.append(play);
+  play.textContent = archived ? practiceLabel : STRINGS.play;
+  play.addEventListener('click', (event) => requestExpandedMode(event, archived ? 'practice' : 'game'));
+  if (archived) {
+    const actions = document.createElement('div');
+    actions.className = 'archive-actions';
+    actions.append(play);
+    addTodayMazeButton(actions);
+    root.append(actions);
+  } else if (practice || daily.ok) {
+    root.append(play);
+  }
 }

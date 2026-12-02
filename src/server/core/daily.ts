@@ -48,6 +48,16 @@ const CREATING = 'creating';
 const MAX_CONFLICT_RETRIES = 4;
 type PostId = `t3_${string}`;
 
+export async function todaysMazePost(client: RedisClient, now: Clock = systemClock): Promise<string | null> {
+  const day = puzzleDayFromMs(now());
+  const [state, postId] = await Promise.all([
+    client.get(stateKey(day)),
+    client.hGet(dayKey(day), 'postId'),
+  ]);
+  if (parseStateValue(state)?.status !== 'live' || !postId || !/^t3_[a-z0-9]+$/i.test(postId)) return null;
+  return await client.hGet(POSTS, postId) === day && now() < cutoffMs(day) ? postId : null;
+}
+
 export interface DailyDeps {
   readonly redis: RedisClient;
   /** Only return 'not-submitted' when the Reddit submission was never sent. */
