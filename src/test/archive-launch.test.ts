@@ -3,6 +3,7 @@ import { afterEach, expect, test, vi } from 'vitest';
 import { encodeHeatmap } from '../shared/codec/heatmap';
 import { encodeMaze } from '../shared/codec/maze';
 import { buildPostData } from '../shared/postdata';
+import { STRINGS } from '../shared/strings';
 import { gen } from './maze-fixtures';
 
 const devvit = vi.hoisted(() => ({
@@ -19,8 +20,8 @@ afterEach(() => {
   globalThis.document.body.replaceChildren();
 });
 
-async function render(final: boolean, lookup: () => Promise<Response>) {
-  const day = '2026-11-30';
+async function render(final: boolean, lookup: () => Promise<Response>, status: 'live' | 'closed' = 'closed') {
+  const day = status === 'live' ? new Date().toISOString().slice(0, 10) : '2026-11-30';
   const { maze, par } = gen(day, 0);
   const encoded = encodeMaze(maze);
   const levels = new Uint8Array(maze.side ** 2);
@@ -29,7 +30,7 @@ async function render(final: boolean, lookup: () => Promise<Response>) {
   const heat = encodeHeatmap({ side: maze.side, levels });
   if (!encoded.ok || !prior.ok || !heat.ok) throw new Error('Invalid maze fixture');
   devvit.context.postData = buildPostData({
-    day, dayNumber: 2, seed: true, status: 'closed', active: 0,
+    day, dayNumber: 2, seed: true, status, active: 0,
     builds: new Map([[0, { maze: encoded.value, par, budget: par + 10 }]]),
     community: null, prevHeat: prior.value, finalHeat: final ? heat.value : null,
   });
@@ -62,4 +63,14 @@ test('a closed launch without final heat keeps the fallback and results when loo
   expect(devvit.navigateTo).toHaveBeenCalledWith('https://www.reddit.com/r/erosion_maze_dev/new/');
   expect(button('View results')).toBeDefined();
   expect(globalThis.document.querySelector('svg.preview')).toBeNull();
+});
+
+test('today’s play action is above the preview and opens the daily game', async () => {
+  const lookup = vi.fn();
+  await render(false, lookup, 'live');
+  const play = button(STRINGS.play);
+  expect(play.nextElementSibling?.querySelector('svg.preview')).not.toBeNull();
+  play.click();
+  expect(devvit.requestExpandedMode).toHaveBeenCalledWith(expect.anything(), 'game');
+  expect(lookup).not.toHaveBeenCalled();
 });
