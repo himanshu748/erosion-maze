@@ -475,14 +475,14 @@ function DailyGame({ onPractice }: { readonly onPractice: () => void }) {
               {run.confirmed && run.puzzle.loggedIn && <JoinControl joined={run.puzzle.joined} subreddit={run.puzzle.subreddit} />}
               {run.confirmed && (
                 <Suspense fallback={null}>
-                  <Leaderboard par={run.puzzle.par} />
+                  <Leaderboard par={run.puzzle.par} archived={run.puzzle.dayStatus === 'closed'} />
                 </Suspense>
               )}
             </section>
           )}
           {run.puzzle.dayStatus === 'closed' && !(run.confirmed && run.attempt.outcome !== null) && (
             <Suspense fallback={null}>
-              <Leaderboard par={run.puzzle.par} />
+              <Leaderboard par={run.puzzle.par} archived />
             </Suspense>
           )}
           {run.puzzle.dayStatus === 'live' && <DPad disabled={!playing} move={move} />}
