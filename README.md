@@ -1,5 +1,9 @@
 # Erosion Maze
 
+A Reddit maze where completed routes shape tomorrow’s board.
+[Open the submitted Reddit post](https://www.reddit.com/r/erosion_maze_dev/comments/1y8tfaz/).
+[Judge proof and limits](PROOF.md).
+
 A grid maze for Reddit Interactive Posts. Today's finished solves change tomorrow's maze. In the standalone practice build, one route generates a preview of those changes.
 
 ## Status
