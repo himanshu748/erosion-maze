@@ -16,7 +16,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
   vi.clearAllMocks();
   vi.resetModules();
-  document.body.replaceChildren();
+  globalThis.document.body.replaceChildren();
 });
 
 async function render(final: boolean, lookup: () => Promise<Response>) {
@@ -35,12 +35,12 @@ async function render(final: boolean, lookup: () => Promise<Response>) {
   });
   vi.stubGlobal('AbortSignal', class {});
   vi.stubGlobal('fetch', lookup);
-  document.body.innerHTML = '<main id="root"></main>';
+  globalThis.document.body.innerHTML = '<main id="root"></main>';
   await import('../client/launch');
 }
 
 function button(name: string): HTMLButtonElement {
-  const match = [...document.querySelectorAll('button')].find(el => el.textContent === name);
+  const match = [...globalThis.document.querySelectorAll('button')].find(el => el.textContent === name);
   if (!match) throw new Error(`Missing button: ${name}`);
   return match;
 }
@@ -53,7 +53,7 @@ test('a closed launch on older webviews links to today, practice and archived re
   expect(devvit.requestExpandedMode).toHaveBeenLastCalledWith(expect.anything(), 'practice');
   button('View results').click();
   expect(devvit.requestExpandedMode).toHaveBeenLastCalledWith(expect.anything(), 'game');
-  expect(document.querySelector('svg[aria-label="Maze board with this day’s paths"] .heat')).not.toBeNull();
+  expect(globalThis.document.querySelector('svg[aria-label="Maze board with this day’s paths"] .heat')).not.toBeNull();
 });
 
 test('a closed launch without final heat keeps the fallback and results when lookup throws', async () => {
@@ -61,5 +61,5 @@ test('a closed launch without final heat keeps the fallback and results when loo
   button('Browse daily mazes').click();
   expect(devvit.navigateTo).toHaveBeenCalledWith('https://www.reddit.com/r/erosion_maze_dev/new/');
   expect(button('View results')).toBeDefined();
-  expect(document.querySelector('svg.preview')).toBeNull();
+  expect(globalThis.document.querySelector('svg.preview')).toBeNull();
 });
