@@ -9,7 +9,7 @@ A Reddit maze where completed routes shape tomorrow’s board.
 | Devpost showed this entry submitted to Reddit’s Game of the Day Hackathon. | [Devpost screenshot](docs/evidence/devpost-submitted-2026-12-02.png) | The December 2, 2026 capture shows the project title and “Submitted to” event. |
 | The submitted post opens an unscored practice maze. | [Open evidence](https://devpost.com/software/erosion-maze) | Confirmed the Devpost submission and opened the practice maze in signed-in Chrome at 390px on Dec 2. |
 
-**Limits.** The local [58.5-second demo](https://youtu.be/PjQ8wTulXtw) illustrates rollover. The live test below did not verify the next day’s board.
+**Limits.** The local [58.5-second demo](https://youtu.be/PjQ8wTulXtw) illustrates rollover. Live Day 5 verified next-day erosion from two identical owner routes; because those routes were identical, merging different players' routes remains unverified.
 
 ## Owner test accounts
 
