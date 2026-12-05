@@ -1,7 +1,7 @@
 # Erosion Maze
 
 A Reddit maze where completed routes shape tomorrow’s board.
-[Open the submitted Reddit post](https://www.reddit.com/r/erosion_maze_dev/comments/1y8tfaz/).
+[Open the current judge post](https://www.reddit.com/r/erosion_maze_dev/comments/1yd3f1c/day_7_no_walls_fell_8_paths_grew_over/).
 [Judge proof and limits](PROOF.md).
 
 A grid maze for Reddit Interactive Posts. Today's finished solves change tomorrow's maze. In the standalone practice build, one route generates a preview of those changes.
@@ -12,7 +12,9 @@ The playable build includes the daily scheduler, ranked play, shared rollover, a
 
 ### Submission status
 
-Erosion Maze was submitted to Reddit's Game of the Day hackathon on Devpost on 2026-11-30: https://devpost.com/software/erosion-maze . The demo subreddit https://www.reddit.com/r/erosion_maze_dev is public. The test post given to judges is https://www.reddit.com/r/erosion_maze_dev/comments/1y8tfaz/day_2_a_fresh_maze_for_a_new_week/ . The Devpost entry did not opt into the special prizes. The app is a private upload and is not published for review.
+Erosion Maze was submitted to Reddit's Game of the Day hackathon on Devpost on 2026-11-30: https://devpost.com/software/erosion-maze . The demo subreddit https://www.reddit.com/r/erosion_maze_dev is public. The current test post given to judges is https://www.reddit.com/r/erosion_maze_dev/comments/1yd3f1c/day_7_no_walls_fell_8_paths_grew_over/ . The Devpost entry did not opt into the special prizes. The app is a private upload and is not published for review.
+
+Latest live evidence: Day 7 accepted two different owner-test routes and returned a two-entry leaderboard and distribution; the input sequences were scripted through the real webview API, so this verifies server behavior rather than human performance. Day 5 verified next-day erosion from two identical owner routes. Merging different players' routes into the next board remains unverified until the Day 8 rollover. Exact evidence and caveats are in [PROOF.md](PROOF.md).
 
 ### 2026-11-30 native Reddit playtest on r/erosion_maze_dev, app v0.0.4, owner account
 
@@ -20,13 +22,13 @@ The scheduler created the Day 1 post at 19:17 UTC on 2026-11-29 through the hour
 
 Posts: https://www.reddit.com/r/erosion_maze_dev/comments/1y8mw1o/ and https://www.reddit.com/r/erosion_maze_dev/comments/1y8tfaz/
 
-Only one account played. Multi-player ranking and next-day erosion from several players are not yet observed. The run was driven by scripted button clicks in the real webview.
+At that time, only one account had played. Multi-player ranking and next-day erosion from several players were not yet observed in that check. The run was driven by scripted button clicks in the real webview.
 
-[58.5-second local walkthrough](https://youtu.be/PjQ8wTulXtw) · [Screenshot of the local erosion preview](docs/local-erosion.png) · [Devpost submission](https://devpost.com/software/erosion-maze)
+[Live Reddit evidence](https://youtu.be/Y9MznSSOiYk) · [Screenshot of the local erosion preview](docs/local-erosion.png) · [Devpost submission](https://devpost.com/software/erosion-maze)
 
 ## How to play
 
-Open the [submitted Day 2 post](https://www.reddit.com/r/erosion_maze_dev/comments/1y8tfaz/day_2_a_fresh_maze_for_a_new_week/) and choose **Play today's maze** for the current ranked run, **View results** for the archive, or **Open practice maze** to play without saving a score. If no ranked maze is live, **Browse daily mazes** opens the [subreddit feed](https://www.reddit.com/r/erosion_maze_dev/new/). See the [Devvit app listing](https://developers.reddit.com/apps/erosion-maze) or use the local practice build below.
+Open the [current judge post](https://www.reddit.com/r/erosion_maze_dev/comments/1yd3f1c/day_7_no_walls_fell_8_paths_grew_over/) and choose **Play today's maze** for the current ranked run, **View results** for the archive, or **Open practice maze** to play without saving a score. If no ranked maze is live, **Browse daily mazes** opens the [subreddit feed](https://www.reddit.com/r/erosion_maze_dev/new/). See the [Devvit app listing](https://developers.reddit.com/apps/erosion-maze) or use the local practice build below.
 
 Move the token from the ring to the square with the direction buttons or arrow keys. Normal and worn cells cost one move, hedges cost two, and a wall costs nothing. After you reach the exit, choose **See how this run changes the next maze**. The same erosion engine planned for the daily game turns your route into a one-player snapshot. You can play the next maze or restart.
 
