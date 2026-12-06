@@ -1,4 +1,4 @@
-import type { StateResponse, StateSuccess } from './api';
+import type { SavedAttempt, StateResponse, StateSuccess } from './api';
 import { encodeMoves } from './codec/moves';
 import { decodeMaze } from './codec/maze';
 import { PROGRESS_SYNC_MOVES } from './constants';
@@ -15,6 +15,16 @@ export interface DailyRun {
 
 export function isDailyPost(data: unknown): boolean {
   return typeof data === 'object' && data !== null && (Object.hasOwn(data, 'v') || Object.hasOwn(data, 'day'));
+}
+
+export function archiveDailyRun(run: DailyRun, saved: SavedAttempt): DailyRun {
+  const puzzle = { ...run.puzzle, dayStatus: 'closed', attempt: saved } as const;
+  return restoreDailyRun(puzzle) ?? {
+    puzzle,
+    attempt: initAttempt(run.attempt.maze, run.attempt.budget),
+    savedMoves: 0,
+    confirmed: false,
+  };
 }
 
 export function restoreDailyRun(state: StateResponse): DailyRun | null {

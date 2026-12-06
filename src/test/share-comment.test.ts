@@ -14,6 +14,7 @@ import {
 import { routeToMoves } from '../shared/canonical';
 import { encodeMaze } from '../shared/codec/maze';
 import { encodeMoves } from '../shared/codec/moves';
+import { archiveDailyRun, restoreDailyRun } from '../shared/daily-run';
 import { GRID_SIDE } from '../shared/constants';
 import { cutoffMs, MS_PER_DAY } from '../shared/date';
 import { visitedSet } from '../shared/engine';
@@ -88,14 +89,11 @@ describe('share comments', () => {
     });
   });
 
-  test('ok posts exactly one comment formatted from the replayed route', async () => {
+  test('ok returns copy text formatted from the replayed route without posting', async () => {
     const fx = await seedDay();
     await finish(fx);
     const submit = commentMock();
 
-    expect(await service().shareResult('t2_u', POST_ID, fixedClock(NOW))).toEqual({
-      status: 'ok',
-    });
     const text = formatShare({
       dayNumber: 1,
       outcome: 'solved',
@@ -105,54 +103,44 @@ describe('share comments', () => {
       visited: visitedSet(fx.path),
       streak: 1,
     });
-    expect(submit).toHaveBeenCalledExactlyOnceWith({
-      id: POST_ID,
+    expect(await service().shareResult('t2_u', POST_ID, fixedClock(NOW))).toEqual({
+      status: 'ok',
       text,
-      runAs: 'USER',
     });
+    expect(submit).not.toHaveBeenCalled();
   });
 
-  test('a second share is already_shared and posts no second comment', async () => {
+  test('a second copy returns the same text without a comment or claim', async () => {
     const fx = await seedDay();
     await finish(fx);
     const submit = commentMock();
     const svc = service();
 
-    expect(await svc.shareResult('t2_u', POST_ID, fixedClock(NOW))).toEqual({
-      status: 'ok',
-    });
-    expect(await svc.shareResult('t2_u', POST_ID, fixedClock(NOW))).toEqual({
-      status: 'already_shared',
-    });
-    expect(submit).toHaveBeenCalledTimes(1);
+    const first = await svc.shareResult('t2_u', POST_ID, fixedClock(NOW));
+    expect(first.status).toBe('ok');
+    expect(await svc.shareResult('t2_u', POST_ID, fixedClock(NOW))).toEqual(first);
+    expect(submit).not.toHaveBeenCalled();
+    expect(await redis.hGet(shareKey(puzzleKey(DAY, 0)), 't2_u')).toBeUndefined();
   });
 
-  test('a comment failure releases the claim and a retry succeeds', async () => {
+  test('copy remains available to players with a historical comment receipt', async () => {
     const fx = await seedDay();
     await finish(fx);
-    const comment = {} as Awaited<ReturnType<typeof reddit.submitComment>>;
-    const submit = vi
-      .spyOn(reddit, 'submitComment')
-      .mockRejectedValueOnce(new Error('comment failed'))
-      .mockResolvedValue(comment);
-    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const submit = commentMock();
     const svc = service();
     const key = shareKey(puzzleKey(DAY, 0));
 
-    expect(await svc.shareResult('t2_u', POST_ID, fixedClock(NOW))).toEqual({
-      status: 'error',
-    });
-    expect(await redis.hGet(key, 't2_u')).toBeUndefined();
-    expect(await svc.shareResult('t2_u', POST_ID, fixedClock(NOW))).toEqual({
+    await redis.hSet(key, { t2_u: '1' });
+    expect(await svc.shareResult('t2_u', POST_ID, fixedClock(NOW))).toMatchObject({
       status: 'ok',
     });
-    expect(submit).toHaveBeenCalledTimes(2);
+    expect(submit).not.toHaveBeenCalled();
     expect(await redis.hGet(key, 't2_u')).toBe('1');
   });
 });
 
 describe('shared state restore', () => {
-  test('state is false before a successful share and true after it', async () => {
+  test('state retains historical comment receipts without treating copies as posts', async () => {
     const fx = await seedDay();
     await finish(fx);
     commentMock();
@@ -161,24 +149,25 @@ describe('shared state restore', () => {
     const before = await svc.loadState('t2_u', POST_ID, true, fixedClock(NOW));
     expect(before).toMatchObject({ status: 'ok', shared: false });
 
-    expect(await svc.shareResult('t2_u', POST_ID, fixedClock(NOW))).toEqual({
+    expect(await svc.shareResult('t2_u', POST_ID, fixedClock(NOW))).toMatchObject({
       status: 'ok',
     });
+    expect(await svc.loadState('t2_u', POST_ID, true, fixedClock(NOW))).toMatchObject({ status: 'ok', shared: false });
+    await redis.hSet(shareKey(puzzleKey(DAY, 0)), { t2_u: '1' });
     const after = await svc.loadState('t2_u', POST_ID, true, fixedClock(NOW));
     expect(after).toMatchObject({ status: 'ok', shared: true });
   });
 
-  test('state is false again when a failed comment releases the claim', async () => {
+  test('a save at the cutoff restores the archive rather than the unsaved finish', async () => {
     const fx = await seedDay();
-    await finish(fx);
-    vi.spyOn(reddit, 'submitComment').mockRejectedValueOnce(new Error('comment failed'));
-    vi.spyOn(console, 'warn').mockImplementation(() => {});
     const svc = service();
-
-    expect(await svc.shareResult('t2_u', POST_ID, fixedClock(NOW))).toEqual({
-      status: 'error',
-    });
-    const state = await svc.loadState('t2_u', POST_ID, true, fixedClock(NOW));
-    expect(state).toMatchObject({ status: 'ok', shared: false });
+    const live = restoreDailyRun(await svc.loadState('t2_u', POST_ID, true, fixedClock(NOW)));
+    if (!live) throw new Error('Expected a live run');
+    const response = await svc.finishAttempt('t2_u', POST_ID, { variant: 0, moves: fx.solution }, fixedClock(cutoffMs(DAY)));
+    if (response.status !== 'day_closed') throw new Error('Expected a closed day');
+    const archive = archiveDailyRun(live, response.attempt ?? { kind: 'none' });
+    expect(archive.puzzle.dayStatus).toBe('closed');
+    expect(archive.confirmed).toBe(false);
+    expect(archive.attempt.outcome).toBeNull();
   });
 });

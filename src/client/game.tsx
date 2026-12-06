@@ -1,7 +1,7 @@
 import { context, navigateTo } from '@devvit/web/client';
 import { StrictMode, Suspense, lazy, useCallback, useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { createRoot } from 'react-dom/client';
-import { isDailyPost, rankedSaveRequest, restoreDailyRun, restoreSignedOutDaily, shouldSaveProgress, type DailyRun, type RankedRequestKind } from '../shared/daily-run';
+import { archiveDailyRun, isDailyPost, rankedSaveRequest, restoreDailyRun, restoreSignedOutDaily, shouldSaveProgress, type DailyRun, type RankedRequestKind } from '../shared/daily-run';
 import type { FinishResponse, JoinResponse, ProgressResponse, ShareResponse, StateResponse } from '../shared/api';
 import { moveBudget } from '../shared/budget';
 import { addDays, mondayOf, puzzleDayFromMs, weekday, type PuzzleDay } from '../shared/date';
@@ -11,7 +11,6 @@ import { generateDetailed } from '../shared/generator';
 import { DOWN, LEFT, NORMAL, RIGHT, UP, WORN, hasWall, type Move } from '../shared/maze';
 import { solve } from '../shared/solver';
 import { joinStateAfterAttempt, type JoinControlState } from '../shared/join';
-import { initialShareControlState, type ShareControlState } from '../shared/share-state';
 import { STRINGS } from '../shared/strings';
 import { swipeDirection } from '../shared/swipe';
 import { addTodayMazeButton, practiceLabel } from './archive';
@@ -227,28 +226,39 @@ function PracticeGame() {
 
 type DailyStatus = 'loading' | 'ready' | 'saving' | 'retry' | 'reload';
 
-function ShareControl({ shared }: { readonly shared: boolean }) {
-  const [state, setState] = useState<ShareControlState>(() => initialShareControlState(shared));
-  const copy = STRINGS.daily.share;
+function ShareControl() {
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState(false);
+  const [text, setText] = useState('');
 
-  async function postShare() {
-    setState('posting');
+  async function copyResult() {
+    setError(false);
+    if (text) {
+      await navigator.clipboard?.writeText(text).catch(() => undefined);
+      return;
+    }
+    setPending(true);
     try {
       const response = await fetch('/api/share', { method: 'POST' });
       if (!response.ok) throw new Error('Share request failed');
       const result = (await response.json()) as ShareResponse;
-      setState(result.status === 'ok' || result.status === 'already_shared' ? 'done' : 'error');
+      if (result.status !== 'ok') throw new Error('Share request failed');
+      setText(result.text);
+      await navigator.clipboard?.writeText(result.text).catch(() => undefined);
     } catch {
-      setState('error');
+      setError(true);
+    } finally {
+      setPending(false);
     }
   }
 
   return (
     <div className="share-control">
-      <button type="button" disabled={state === 'posting' || state === 'done'} onClick={() => void postShare()}>
-        {state === 'done' ? copy.done : copy.button}
+      <button type="button" disabled={pending} onClick={() => void copyResult()}>
+        Copy result
       </button>
-      {state === 'error' && <p role="alert">{copy.error}</p>}
+      {text && <textarea readOnly value={text} aria-label="Shareable result text" />}
+      {error && <p role="alert">Could not prepare the result. Try again.</p>}
     </div>
   );
 }
@@ -383,6 +393,12 @@ function DailyGame({ onPractice }: { readonly onPractice: () => void }) {
         if (!response.ok) throw new Error('Save request failed');
         const result = await response.json() as FinishResponse | ProgressResponse;
         if (pending.current !== operation) return;
+        if (result.status === 'day_closed') {
+          replaceRun(archiveDailyRun(snapshot, result.attempt ?? { kind: 'none' }));
+          needsAttention.current = false;
+          setStatus('ready');
+          return;
+        }
         if (result.status === 'error' || result.status === 'rate_limited') {
           throw new Error('Save is temporarily unavailable');
         }
@@ -471,7 +487,7 @@ function DailyGame({ onPractice }: { readonly onPractice: () => void }) {
               )}
               {run.confirmed && run.puzzle.dayStatus === 'live' && <p className="tomorrow-line">{copy.tomorrow}</p>}
               {run.confirmed && <p>{copy.saved}</p>}
-              {run.confirmed && <ShareControl shared={run.puzzle.shared} />}
+              {run.confirmed && <ShareControl />}
               {run.confirmed && run.puzzle.loggedIn && <JoinControl joined={run.puzzle.joined} subreddit={run.puzzle.subreddit} />}
               {run.confirmed && (
                 <Suspense fallback={null}>
@@ -492,6 +508,7 @@ function DailyGame({ onPractice }: { readonly onPractice: () => void }) {
         status === 'retry' ? copy.saveError : status === 'reload' ? run ? copy.stale : copy.unavailable : null}</p>
       {status === 'retry' && <button type="button" onClick={() => void sync()}>{copy.retry}</button>}
       {status === 'reload' && <button type="button" onClick={() => void load()}>{run ? copy.refresh : copy.retry}</button>}
+      <button type="button" onClick={() => navigateTo('https://www.reddit.com/message/compose/?to=r%2Ferosion_maze_dev')}>Report an issue</button>
     </main>
   );
 }

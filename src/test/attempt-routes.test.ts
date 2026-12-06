@@ -211,10 +211,10 @@ test('join requires sign-in and forwards only the trusted user', async () => {
 });
 
 test('share requires sign-in and forwards only the trusted identity', async () => {
-  mocked.shareResult.mockResolvedValue({ status: 'ok' });
+  mocked.shareResult.mockResolvedValue({ status: 'ok', text: 'Result' });
   expect(
     await request('POST', '/share', { userId: 't2_spoof', postId: 't3_spoof' })
-  ).toEqual({ status: 200, body: { status: 'ok' } });
+  ).toEqual({ status: 200, body: { status: 'ok', text: 'Result' } });
   expect(mocked.shareResult).toHaveBeenCalledExactlyOnceWith(
     't2_player',
     't3_ranked'

@@ -43,7 +43,7 @@
     "reddit": {
       "enable": true,
       "scope": "user",
-      "asUser": ["SUBMIT_COMMENT", "SUBSCRIBE_TO_SUBREDDIT"]
+      "asUser": ["SUBSCRIBE_TO_SUBREDDIT"]
     }
   },
   "scripts": { "dev": "vite build --watch", "build": "npm run build" },

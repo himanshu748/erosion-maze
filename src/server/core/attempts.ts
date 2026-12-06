@@ -856,44 +856,17 @@ export function createAttempts(deps: AttemptsDeps) {
           return { status: 'error' };
         }
 
-        const key = shareKey(active.pk);
-        const claim = await client.hSetNX(key, userId, '1');
-        if (claim !== 1) return { status: 'already_shared' };
-        const releaseClaim = async () => {
-          try {
-            await client.hDel(key, [userId]);
-          } catch (releaseError) {
-            warn('share claim release failed', releaseError);
-          }
-        };
-        try {
-          await client.expire(key, retentionSeconds(active.day, now()));
-          const streak = (await readStreak(userId, now))?.current ?? null;
-          const text = formatShare({
-            dayNumber: active.dayNumber,
-            outcome: replayed.state.outcome ?? row.outcome,
-            cost: replayed.state.cost,
-            par: active.par,
-            side: active.maze.side,
-            visited: replayed.visited,
-            streak,
-          });
-          try {
-            await reddit.submitComment({
-              id: postId as `t3_${string}`,
-              text,
-              runAs: 'USER',
-            });
-          } catch (commentError) {
-            await releaseClaim();
-            warn('share comment failed', commentError);
-            return { status: 'error' };
-          }
-          return { status: 'ok' };
-        } catch (error) {
-          await releaseClaim();
-          throw error;
-        }
+        const streak = (await readStreak(userId, now))?.current ?? null;
+        const text = formatShare({
+          dayNumber: active.dayNumber,
+          outcome: replayed.state.outcome ?? row.outcome,
+          cost: replayed.state.cost,
+          par: active.par,
+          side: active.maze.side,
+          visited: replayed.visited,
+          streak,
+        });
+        return { status: 'ok', text };
       } catch (error) {
         warn('share failed', error);
         return { status: 'error' };
