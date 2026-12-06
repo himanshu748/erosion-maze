@@ -1,7 +1,7 @@
 # Erosion Maze
 
 A Reddit maze where completed routes shape tomorrow’s board.
-[Open the current judge post](https://www.reddit.com/r/erosion_maze_dev/comments/1yd3f1c/day_7_no_walls_fell_8_paths_grew_over/).
+[Open the current judge post](https://www.reddit.com/r/erosion_maze_dev/comments/1ydwaqt/day_8_1_wall_fell_8_paths_grew_over/).
 [Judge proof and limits](PROOF.md).
 
 A grid maze for Reddit Interactive Posts. Today's finished solves change tomorrow's maze. In the standalone practice build, one route generates a preview of those changes.
@@ -12,9 +12,9 @@ The playable build includes the daily scheduler, ranked play, shared rollover, a
 
 ### Submission status
 
-Erosion Maze was submitted to Reddit's Game of the Day hackathon on Devpost on 2026-11-30: https://devpost.com/software/erosion-maze . The demo subreddit https://www.reddit.com/r/erosion_maze_dev is public. The current test post given to judges is https://www.reddit.com/r/erosion_maze_dev/comments/1yd3f1c/day_7_no_walls_fell_8_paths_grew_over/ . The Devpost entry did not opt into the special prizes. The app is a private upload and is not published for review.
+Erosion Maze was submitted to Reddit's Game of the Day hackathon on Devpost on 2026-11-30: https://devpost.com/software/erosion-maze . The demo subreddit https://www.reddit.com/r/erosion_maze_dev is public. The current test post given to judges is https://www.reddit.com/r/erosion_maze_dev/comments/1ydwaqt/day_8_1_wall_fell_8_paths_grew_over/ . The Devpost entry did not opt into the special prizes. The app is a private upload and is not published for review.
 
-Latest live evidence: Day 7 accepted two different owner-test routes and returned a two-entry leaderboard and distribution; the input sequences were scripted through the real webview API, so this verifies server behavior rather than human performance. Day 5 verified next-day erosion from two identical owner routes. Merging different players' routes into the next board remains unverified until the Day 8 rollover. Exact evidence and caveats are in [PROOF.md](PROOF.md).
+Latest live evidence: Day 8 rolled over from two different accepted owner-test routes. The Day 7 final heat and Day 8 initial heat matched exactly across 27 cells: 23 overlapping high-intensity cells and four lower-intensity divergence cells, and all 27 became worn on the new board. The input sequences were scripted through the real webview API, so this verifies server behavior rather than independent human play or human performance. Exact evidence and caveats are in [PROOF.md](PROOF.md).
 
 ### 2026-11-30 native Reddit playtest on r/erosion_maze_dev, app v0.0.4, owner account
 
@@ -28,7 +28,7 @@ At that time, only one account had played. Multi-player ranking and next-day ero
 
 ## How to play
 
-Open the [current judge post](https://www.reddit.com/r/erosion_maze_dev/comments/1yd3f1c/day_7_no_walls_fell_8_paths_grew_over/) and choose **Play today's maze** for the current ranked run, **View results** for the archive, or **Open practice maze** to play without saving a score. If no ranked maze is live, **Browse daily mazes** opens the [subreddit feed](https://www.reddit.com/r/erosion_maze_dev/new/). See the [Devvit app listing](https://developers.reddit.com/apps/erosion-maze) or use the local practice build below.
+Open the [current judge post](https://www.reddit.com/r/erosion_maze_dev/comments/1ydwaqt/day_8_1_wall_fell_8_paths_grew_over/) and choose **Play today's maze** for the current ranked run, **View results** for the archive, or **Open practice maze** to play without saving a score. If no ranked maze is live, **Browse daily mazes** opens the [subreddit feed](https://www.reddit.com/r/erosion_maze_dev/new/). See the [Devvit app listing](https://developers.reddit.com/apps/erosion-maze) or use the local practice build below.
 
 Move the token from the ring to the square with the direction buttons or arrow keys. Normal and worn cells cost one move, hedges cost two, and a wall costs nothing. After you reach the exit, choose **See how this run changes the next maze**. The same erosion engine planned for the daily game turns your route into a one-player snapshot. You can play the next maze or restart.
 
