@@ -58,13 +58,14 @@ beforeEach(() => {
   mocked.identity.subredditName = 'erosion_maze_dev';
 });
 
-test('today resolves without sign-in and cannot link across subreddits', async () => {
+test('today resolves without sign-in using the current installation’s Redis', async () => {
   mocked.identity.userId = undefined;
   mocked.todaysMazePost.mockResolvedValue('t3_today');
   expect(await request('GET', '/today')).toEqual({ status: 200, body: { postId: 't3_today' } });
   mocked.identity.subredditName = 'other';
-  expect(await request('GET', '/today')).toEqual({ status: 200, body: { postId: null } });
-  expect(mocked.todaysMazePost).toHaveBeenCalledTimes(1);
+  mocked.todaysMazePost.mockResolvedValue('t3_other');
+  expect(await request('GET', '/today')).toEqual({ status: 200, body: { postId: 't3_other' } });
+  expect(mocked.todaysMazePost).toHaveBeenCalledTimes(2);
 });
 
 test('state uses Devvit identity and honors the first-load query', async () => {
@@ -211,10 +212,10 @@ test('join requires sign-in and forwards only the trusted user', async () => {
 });
 
 test('share requires sign-in and forwards only the trusted identity', async () => {
-  mocked.shareResult.mockResolvedValue({ status: 'ok' });
+  mocked.shareResult.mockResolvedValue({ status: 'ok', text: 'Result' });
   expect(
     await request('POST', '/share', { userId: 't2_spoof', postId: 't3_spoof' })
-  ).toEqual({ status: 200, body: { status: 'ok' } });
+  ).toEqual({ status: 200, body: { status: 'ok', text: 'Result' } });
   expect(mocked.shareResult).toHaveBeenCalledExactlyOnceWith(
     't2_player',
     't3_ranked'

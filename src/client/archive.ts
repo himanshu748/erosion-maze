@@ -3,8 +3,9 @@ import { context, navigateTo } from '@devvit/web/client';
 export const practiceLabel = 'Open practice maze';
 
 export function addTodayMazeButton(container: HTMLElement): (() => void) | undefined {
-  if (context?.subredditName?.toLowerCase() !== 'erosion_maze_dev') return;
-  const feed = 'https://www.reddit.com/r/erosion_maze_dev/new/';
+  const subreddit = context?.subredditName;
+  if (!subreddit || !/^[a-z0-9_]+$/i.test(subreddit)) return;
+  const feed = `https://www.reddit.com/r/${subreddit}/new/`;
   let target = feed;
   const button = document.createElement('button');
   button.type = 'button';
@@ -20,7 +21,7 @@ export function addTodayMazeButton(container: HTMLElement): (() => void) | undef
       if (!response.ok) return;
       const { postId } = await response.json();
       if (controller.signal.aborted || typeof postId !== 'string' || !/^t3_[a-z0-9]+$/i.test(postId) || postId === context?.postId) return;
-      target = `https://www.reddit.com/r/erosion_maze_dev/comments/${postId.slice(3)}/`;
+      target = `https://www.reddit.com/r/${subreddit}/comments/${postId.slice(3)}/`;
       button.textContent = "Play today's maze";
     } catch {
       // The subreddit feed remains available.

@@ -119,7 +119,7 @@ export type JoinResponse =
   | ApiRejection<'sign_in_required' | 'error'>;
 
 export type ShareResponse =
-  | { readonly status: 'ok' }
+  | { readonly status: 'ok'; readonly text: string }
   | ApiRejection<
       | 'sign_in_required'
       | 'maze_unavailable'

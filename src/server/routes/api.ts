@@ -23,9 +23,7 @@ import { todaysMazePost } from '../core/daily';
 export const api = Router();
 
 api.get('/today', async (_req, res) => {
-  const postId = context.subredditName?.toLowerCase() === 'erosion_maze_dev'
-    ? await todaysMazePost(redis).catch(() => null)
-    : null;
+  const postId = await todaysMazePost(redis).catch(() => null);
   res.status(200).json({ postId });
 });
 
