@@ -58,13 +58,14 @@ beforeEach(() => {
   mocked.identity.subredditName = 'erosion_maze_dev';
 });
 
-test('today resolves without sign-in and cannot link across subreddits', async () => {
+test('today resolves without sign-in using the current installation’s Redis', async () => {
   mocked.identity.userId = undefined;
   mocked.todaysMazePost.mockResolvedValue('t3_today');
   expect(await request('GET', '/today')).toEqual({ status: 200, body: { postId: 't3_today' } });
   mocked.identity.subredditName = 'other';
-  expect(await request('GET', '/today')).toEqual({ status: 200, body: { postId: null } });
-  expect(mocked.todaysMazePost).toHaveBeenCalledTimes(1);
+  mocked.todaysMazePost.mockResolvedValue('t3_other');
+  expect(await request('GET', '/today')).toEqual({ status: 200, body: { postId: 't3_other' } });
+  expect(mocked.todaysMazePost).toHaveBeenCalledTimes(2);
 });
 
 test('state uses Devvit identity and honors the first-load query', async () => {

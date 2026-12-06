@@ -14,6 +14,7 @@ const devvit = vi.hoisted(() => ({
 vi.mock('@devvit/web/client', () => devvit);
 
 afterEach(() => {
+  devvit.context.subredditName = 'erosion_maze_dev';
   vi.unstubAllGlobals();
   vi.clearAllMocks();
   vi.resetModules();
@@ -55,6 +56,13 @@ test('a closed launch on older webviews links to today, practice and archived re
   button('View results').click();
   expect(devvit.requestExpandedMode).toHaveBeenLastCalledWith(expect.anything(), 'game');
   expect(globalThis.document.querySelector('svg[aria-label="Maze board with this day’s paths"] .heat')).not.toBeNull();
+});
+
+test('a closed launch outside the demo community links to its own live maze', async () => {
+  devvit.context.subredditName = 'other';
+  await render(false, async () => Response.json({ postId: 't3_today' }));
+  await vi.waitFor(() => button("Play today's maze").click());
+  expect(devvit.navigateTo).toHaveBeenCalledWith('https://www.reddit.com/r/other/comments/today/');
 });
 
 test('a closed launch without final heat keeps the fallback and results when lookup throws', async () => {
