@@ -22,6 +22,14 @@ const keyMove: Readonly<Record<string, Move>> = {
   ArrowRight: RIGHT,
   ArrowDown: DOWN,
   ArrowLeft: LEFT,
+  w: UP,
+  W: UP,
+  d: RIGHT,
+  D: RIGHT,
+  s: DOWN,
+  S: DOWN,
+  a: LEFT,
+  A: LEFT,
 };
 
 type Practice = { readonly day: PuzzleDay; readonly initial: AttemptState; readonly par: number };
@@ -35,11 +43,47 @@ function preparePractice(): Practice | null {
   return { day, initial: initAttempt(maze, moveBudget(par, weekday(day))), par };
 }
 
-function Board({ attempt, onMove }: { readonly attempt: AttemptState; readonly onMove: (direction: Move) => void }) {
-  const { maze, cell } = attempt;
+function Board({
+  attempt,
+  bumped,
+  onMove,
+}: {
+  readonly attempt: AttemptState;
+  readonly bumped: boolean;
+  readonly onMove: (direction: Move) => void;
+}) {
+  const { maze, cell, route } = attempt;
   const row = (index: number) => Math.floor(index / maze.side);
   const col = (index: number) => index % maze.side;
   const pointerStart = useRef<{ readonly x: number; readonly y: number } | null>(null);
+  const trailPoints =
+    route.length > 1
+      ? route.map((index) => `${col(index) + 0.5},${row(index) + 0.5}`).join(' ')
+      : null;
+
+  function stepTowardClick(svg: SVGSVGElement, clientX: number, clientY: number) {
+    const rect = svg.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return;
+    const style = getComputedStyle(svg);
+    const padLeft = parseFloat(style.paddingLeft) || 0;
+    const padTop = parseFloat(style.paddingTop) || 0;
+    const padRight = parseFloat(style.paddingRight) || 0;
+    const padBottom = parseFloat(style.paddingBottom) || 0;
+    const innerWidth = rect.width - padLeft - padRight;
+    const innerHeight = rect.height - padTop - padBottom;
+    if (innerWidth <= 0 || innerHeight <= 0) return;
+    const targetCol = Math.floor(((clientX - rect.left - padLeft) / innerWidth) * maze.side);
+    const targetRow = Math.floor(((clientY - rect.top - padTop) / innerHeight) * maze.side);
+    if (targetCol < 0 || targetCol >= maze.side || targetRow < 0 || targetRow >= maze.side) return;
+    const dc = targetCol - col(cell);
+    const dr = targetRow - row(cell);
+    if (Math.abs(dc) + Math.abs(dr) !== 1) return;
+    if (dr === -1) onMove(UP);
+    else if (dc === 1) onMove(RIGHT);
+    else if (dr === 1) onMove(DOWN);
+    else if (dc === -1) onMove(LEFT);
+  }
+
   return (
     <svg
       className="board"
@@ -54,7 +98,11 @@ function Board({ attempt, onMove }: { readonly attempt: AttemptState; readonly o
         pointerStart.current = null;
         if (!start) return;
         const direction = swipeDirection(event.clientX - start.x, event.clientY - start.y);
-        if (direction !== null) onMove(direction);
+        if (direction !== null) {
+          onMove(direction);
+          return;
+        }
+        stepTowardClick(event.currentTarget, event.clientX, event.clientY);
       }}
       onPointerCancel={() => {
         pointerStart.current = null;
@@ -72,10 +120,21 @@ function Board({ attempt, onMove }: { readonly attempt: AttemptState; readonly o
         );
       })}
       <path d={`M${maze.side} 0v${maze.side}H0`} />
+      {trailPoints && <polyline points={trailPoints} className="trail" />}
       <circle cx={col(maze.start) + 0.5} cy={row(maze.start) + 0.5} r="0.35" className="start" />
       <rect x={col(maze.exit) + 0.22} y={row(maze.exit) + 0.22} width="0.56" height="0.56" rx="0.1" className={attempt.outcome === 'solved' ? 'exit solved' : 'exit'} />
-      <circle cx={col(cell) + 0.5} cy={row(cell) + 0.5} r="0.25" className="player" />
+      <circle cx={col(cell) + 0.5} cy={row(cell) + 0.5} r="0.25" className={bumped ? 'player bumped' : 'player'} />
     </svg>
+  );
+}
+
+function TerrainLegend({ par }: { readonly par: number }) {
+  return (
+    <div className="terrain-legend" aria-label="Terrain movement costs">
+      <span><i className="swatch-open" aria-hidden="true" />Open / worn: 1</span>
+      <span><i className="swatch-hedge" aria-hidden="true" />Hedge: 2</span>
+      <span>Par {par}</span>
+    </div>
   );
 }
 
@@ -166,14 +225,40 @@ function useMazeKeyboard(playing: boolean, move: (direction: Move) => void) {
   return { playArea, onKeyDown };
 }
 
+function useWallBump() {
+  const [bumped, setBumped] = useState(false);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const trigger = useCallback(() => {
+    if (timer.current !== null) clearTimeout(timer.current);
+    setBumped(false);
+    requestAnimationFrame(() => {
+      setBumped(true);
+      timer.current = setTimeout(() => {
+        setBumped(false);
+        timer.current = null;
+      }, 170);
+    });
+  }, []);
+  useEffect(() => () => {
+    if (timer.current !== null) clearTimeout(timer.current);
+  }, []);
+  return { bumped, trigger };
+}
+
 function PracticeGame() {
   const [practice] = useState(preparePractice);
   const [attempt, setAttempt] = useState(practice?.initial ?? null);
   const [preview, setPreview] = useState<RolloverPreview | null>(null);
+  const { bumped, trigger: bump } = useWallBump();
   const copy = STRINGS.practice;
   const move = useCallback((direction: Move) => {
-    setAttempt((previous) => previous && applyMove(previous, direction).state);
-  }, []);
+    setAttempt((previous) => {
+      if (!previous) return previous;
+      const next = applyMove(previous, direction);
+      if (next.result === 'blocked-wall' || next.result === 'blocked-budget') bump();
+      return next.state;
+    });
+  }, [bump]);
   const { playArea, onKeyDown } = useMazeKeyboard(attempt?.outcome === null, move);
 
   function showErosion() {
@@ -196,25 +281,28 @@ function PracticeGame() {
     setPreview(null);
   }
 
+  const par = preview?.par ?? practice?.par ?? 0;
+
   return (
     <main ref={playArea} aria-label={copy.title} tabIndex={0} onKeyDown={onKeyDown}>
       <GameHeader title={copy.title} />
-      <p>{copy.note}</p>
+      <p className="subtitle">{copy.note}</p>
       {attempt && practice ? (
         <>
           <p className="instructions">
             {preview ? copy.erosion(preview.changes.worn.length, preview.changes.wallsRemoved.length, preview.changes.newlyOvergrown.length) : copy.directions}
           </p>
-          <Board attempt={attempt} onMove={move} />
-          <CostBar cost={attempt.cost} budget={attempt.budget} par={preview?.par ?? practice.par} />
+          <Board attempt={attempt} bumped={bumped} onMove={move} />
+          <CostBar cost={attempt.cost} budget={attempt.budget} par={par} />
+          <TerrainLegend par={par} />
           {attempt.outcome !== null && (
             <section className="result-card" aria-labelledby="practice-result">
               <h3 id="practice-result">{attempt.outcome === 'solved' ? copy.solved : copy.exhausted}</h3>
-              <p>{copy.result(attempt.cost, preview?.par ?? practice.par)}</p>
+              <p>{copy.result(attempt.cost, par)}</p>
               {attempt.outcome === 'solved' && !preview && <button className="primary" type="button" onClick={showErosion}>{copy.nextBoard}</button>}
             </section>
           )}
-          <DPad disabled={attempt.outcome !== null} move={move} />
+          {attempt.outcome === null && <DPad disabled={false} move={move} />}
           <div className="controls">
             <button type="button" onClick={reset}>{copy.reset}</button>
           </div>
@@ -228,6 +316,7 @@ type DailyStatus = 'loading' | 'ready' | 'saving' | 'retry' | 'reload';
 
 function ShareControl() {
   const [pending, setPending] = useState(false);
+  const [copied, setCopied] = useState(false);
   const [error, setError] = useState(false);
   const [text, setText] = useState('');
 
@@ -235,6 +324,7 @@ function ShareControl() {
     setError(false);
     if (text) {
       await navigator.clipboard?.writeText(text).catch(() => undefined);
+      setCopied(true);
       return;
     }
     setPending(true);
@@ -245,6 +335,7 @@ function ShareControl() {
       if (result.status !== 'ok') throw new Error('Share request failed');
       setText(result.text);
       await navigator.clipboard?.writeText(result.text).catch(() => undefined);
+      setCopied(true);
     } catch {
       setError(true);
     } finally {
@@ -254,10 +345,10 @@ function ShareControl() {
 
   return (
     <div className="share-control">
-      <button type="button" disabled={pending} onClick={() => void copyResult()}>
-        Copy result
+      <button type="button" className="primary" disabled={pending} onClick={() => void copyResult()}>
+        {copied ? 'Result copied' : 'Copy result'}
       </button>
-      {text && <textarea readOnly value={text} aria-label="Shareable result text" />}
+      {text && <textarea readOnly value={text} rows={6} aria-label="Shareable result text" />}
       {error && <p role="alert">Could not prepare the result. Try again.</p>}
     </div>
   );
@@ -317,6 +408,7 @@ function ArchiveActions({ onPractice }: { readonly onPractice: () => void }) {
 function DailyGame({ onPractice }: { readonly onPractice: () => void }) {
   const [run, setRun] = useState<DailyRun | null>(null);
   const [status, setStatus] = useState<DailyStatus>('loading');
+  const { bumped, trigger: bump } = useWallBump();
   const current = useRef<DailyRun | null>(null);
   const pending = useRef<{ readonly kind: RankedRequestKind } | null>(null);
   const flushOnHide = useRef(false);
@@ -454,61 +546,71 @@ function DailyGame({ onPractice }: { readonly onPractice: () => void }) {
     const previous = current.current;
     if (!previous || needsAttention.current || previous.puzzle.dayStatus !== 'live') return;
     const next = applyMove(previous.attempt, direction);
-    if (next.result !== 'accepted') return;
+    if (next.result !== 'accepted') {
+      if (next.result === 'blocked-wall' || next.result === 'blocked-budget') bump();
+      return;
+    }
     replaceRun({ ...previous, attempt: next.state });
     if (next.state.outcome !== null || shouldSaveProgress(previous.savedMoves, next.state.accepted.length)) void sync();
-  }, [replaceRun, sync]);
+  }, [bump, replaceRun, sync]);
 
   const playing = Boolean(run && (status === 'ready' || status === 'saving') &&
     run.puzzle.dayStatus === 'live' && run.attempt.outcome === null);
   const { playArea, onKeyDown } = useMazeKeyboard(playing, move);
+  const showResult = Boolean(run && run.attempt.outcome !== null && (run.confirmed || !run.puzzle.loggedIn));
 
   return (
-    <main ref={playArea} aria-label={STRINGS.gameName} tabIndex={0} onKeyDown={onKeyDown}>
+    <main ref={playArea} className={showResult ? 'with-result' : undefined} aria-label={STRINGS.gameName} tabIndex={0} onKeyDown={onKeyDown}>
       {run && (
         <>
           <GameHeader title={copy.number(run.puzzle.dayNumber)} />
           <p className="instructions">{run.puzzle.dayStatus === 'closed' ? copy.closed :
             run.puzzle.dayStatus === 'skipped' ? copy.skipped :
-              STRINGS.practice.directions}</p>
+              run.attempt.outcome !== null ? copy.tomorrow :
+                STRINGS.practice.directions}</p>
           {run.puzzle.dayStatus === 'live' && !run.puzzle.loggedIn && <p>{copy.signedOut}</p>}
-          {run.puzzle.dayStatus === 'live' ? <>
-            <Board attempt={run.attempt} onMove={move} />
-            <CostBar cost={run.attempt.cost} budget={run.attempt.budget} par={run.puzzle.par} />
-          </> : <ArchiveActions onPractice={onPractice} />}
-          {run.attempt.outcome !== null && (run.confirmed || !run.puzzle.loggedIn) && (
-            <section className="result-card" aria-labelledby="daily-result">
-              <h3 id="daily-result">{run.attempt.outcome === 'solved' ? STRINGS.practice.solved : STRINGS.practice.exhausted}</h3>
-              <p>{STRINGS.practice.result(run.attempt.cost, run.puzzle.par)}</p>
-              {run.puzzle.streak && run.puzzle.streak.current > 0 && (
-                <p className="streak-line">
-                  {copy.streak.line(run.puzzle.streak.current, run.puzzle.streak.best)}
-                </p>
-              )}
-              {run.confirmed && run.puzzle.dayStatus === 'live' && <p className="tomorrow-line">{copy.tomorrow}</p>}
-              {run.confirmed && <p>{copy.saved}</p>}
-              {run.confirmed && <ShareControl />}
-              {run.confirmed && run.puzzle.loggedIn && <JoinControl joined={run.puzzle.joined} subreddit={run.puzzle.subreddit} />}
-              {run.confirmed && (
-                <Suspense fallback={null}>
-                  <Leaderboard par={run.puzzle.par} archived={run.puzzle.dayStatus === 'closed'} />
-                </Suspense>
-              )}
-            </section>
-          )}
+          <div className={showResult ? 'daily-split' : undefined}>
+            <div className="board-column">
+              {run.puzzle.dayStatus === 'live' ? <>
+                <Board attempt={run.attempt} bumped={bumped} onMove={move} />
+                <CostBar cost={run.attempt.cost} budget={run.attempt.budget} par={run.puzzle.par} />
+                <TerrainLegend par={run.puzzle.par} />
+              </> : <ArchiveActions onPractice={onPractice} />}
+              {run.puzzle.dayStatus === 'live' && run.attempt.outcome === null && <DPad disabled={!playing} move={move} />}
+            </div>
+            {showResult && (
+              <section className="result-card" aria-labelledby="daily-result">
+                <h3 id="daily-result">{run.attempt.outcome === 'solved' ? STRINGS.practice.solved : STRINGS.practice.exhausted}</h3>
+                <p>{STRINGS.practice.result(run.attempt.cost, run.puzzle.par)}</p>
+                {run.puzzle.streak && run.puzzle.streak.current > 0 && (
+                  <p className="streak-line">
+                    {copy.streak.line(run.puzzle.streak.current, run.puzzle.streak.best)}
+                  </p>
+                )}
+                {run.confirmed && run.puzzle.dayStatus === 'live' && <p className="tomorrow-line">{copy.tomorrow}</p>}
+                {run.confirmed && <p>{copy.saved}</p>}
+                {run.confirmed && <ShareControl />}
+                {run.confirmed && run.puzzle.loggedIn && <JoinControl joined={run.puzzle.joined} subreddit={run.puzzle.subreddit} />}
+                {run.confirmed && (
+                  <Suspense fallback={null}>
+                    <Leaderboard par={run.puzzle.par} archived={run.puzzle.dayStatus === 'closed'} />
+                  </Suspense>
+                )}
+              </section>
+            )}
+          </div>
           {run.puzzle.dayStatus === 'closed' && !(run.confirmed && run.attempt.outcome !== null) && (
             <Suspense fallback={null}>
               <Leaderboard par={run.puzzle.par} archived />
             </Suspense>
           )}
-          {run.puzzle.dayStatus === 'live' && <DPad disabled={!playing} move={move} />}
         </>
       )}
-      <p role="status">{status === 'loading' ? copy.loading : status === 'saving' ? copy.saving :
+      <p role="status" className="status-line">{status === 'loading' ? copy.loading : status === 'saving' ? copy.saving :
         status === 'retry' ? copy.saveError : status === 'reload' ? run ? copy.stale : copy.unavailable : null}</p>
       {status === 'retry' && <button type="button" onClick={() => void sync()}>{copy.retry}</button>}
       {status === 'reload' && <button type="button" onClick={() => void load()}>{run ? copy.refresh : copy.retry}</button>}
-      <button type="button" onClick={() => navigateTo('https://www.reddit.com/message/compose/?to=r%2Ferosion_maze_dev')}>Report an issue</button>
+      <button type="button" className="link-button" onClick={() => navigateTo('https://www.reddit.com/message/compose/?to=r%2Ferosion_maze_dev')}>Report an issue</button>
     </main>
   );
 }
