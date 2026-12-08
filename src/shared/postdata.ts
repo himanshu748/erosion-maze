@@ -32,7 +32,12 @@ export interface PostDataV1 {
   readonly heat: string;
   /** This Puzzle_Day's final Heatmap, once closed. */
   readonly finalHeat: string | null;
+  /** The Hook from the post title (e.g. "1 wall fell, 8 paths grew over"); absent on older posts. */
+  readonly hook?: string;
 }
+
+/** Longest Hook kept in postData; anything longer is dropped rather than trusted. */
+export const HOOK_MAX_CHARS = 80;
 
 /** The Day_Record fields postData is built from. */
 export interface PostDataSource {
@@ -45,6 +50,8 @@ export interface PostDataSource {
   readonly community: readonly number[] | null;
   readonly prevHeat: string;
   readonly finalHeat: string | null;
+  /** The Hook used in the post title, carried so the feed card can show it. */
+  readonly hook?: string;
 }
 
 /**
@@ -75,6 +82,7 @@ export function buildPostData(r: PostDataSource): PostDataV1 {
     route,
     heat: r.prevHeat,
     finalHeat: r.finalHeat,
+    ...(r.hook ? { hook: r.hook } : {}),
   };
 }
 
@@ -177,6 +185,9 @@ export function parsePostData(
     route: o.route,
     heat: o.heat,
     finalHeat: o.finalHeat,
+    ...(typeof o.hook === 'string' && o.hook.length > 0 && o.hook.length <= HOOK_MAX_CHARS
+      ? { hook: o.hook }
+      : {}),
   };
   return ok({ data, maze: maze.value, heat: heat.value, finalHeat, route });
 }

@@ -5,8 +5,10 @@ import { archiveDailyRun, isDailyPost, rankedSaveRequest, restoreDailyRun, resto
 import type { FinishResponse, JoinResponse, ProgressResponse, ShareResponse, StateResponse } from '../shared/api';
 import { moveBudget } from '../shared/budget';
 import { addDays, mondayOf, puzzleDayFromMs, weekday, type PuzzleDay } from '../shared/date';
+import { encodeMoves } from '../shared/codec/moves';
 import { applyMove, initAttempt, visitedSet, type AttemptState } from '../shared/engine';
 import { evolve, type EvolveReport } from '../shared/erosion';
+import { previewTomorrow } from '../shared/preview';
 import { generateDetailed } from '../shared/generator';
 import { DOWN, LEFT, NORMAL, RIGHT, UP, WORN, hasWall, type Move } from '../shared/maze';
 import { solve } from '../shared/solver';
@@ -405,6 +407,30 @@ function ArchiveActions({ onPractice }: { readonly onPractice: () => void }) {
   </div>;
 }
 
+function TomorrowPreview({ attempt, day }: { readonly attempt: AttemptState; readonly day: PuzzleDay }) {
+  const [open, setOpen] = useState(false);
+  const copy = STRINGS.daily.preview;
+  const result = open ? previewTomorrow(attempt, day) : null;
+  return (
+    <div className="tomorrow-preview">
+      <button type="button" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
+        {open ? copy.hide : copy.show}
+      </button>
+      {open && result?.kind === 'fresh' && <p>{copy.fresh}</p>}
+      {open && result?.kind === 'evolved' && (
+        <div className="preview-panel" aria-label={copy.board}>
+          <p className="preview-badge">{copy.label}</p>
+          <div className="preview-board" inert>
+            <Board attempt={initAttempt(result.maze, attempt.budget)} bumped={false} onMove={() => undefined} />
+          </div>
+          <p>{copy.summary(result.report.worn.length, result.report.wallsRemoved.length, result.report.newlyOvergrown.length)}</p>
+          <p className="preview-note">{copy.note}</p>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function DailyGame({ onPractice }: { readonly onPractice: () => void }) {
   const [run, setRun] = useState<DailyRun | null>(null);
   const [status, setStatus] = useState<DailyStatus>('loading');
@@ -508,7 +534,18 @@ function DailyGame({ onPractice }: { readonly onPractice: () => void }) {
         snapshot = {
           ...latest,
           puzzle: finished && 'result' in result
-            ? { ...latest.puzzle, streak: result.result.streak }
+            ? {
+                ...latest.puzzle,
+                streak: result.result.streak,
+                attempt: {
+                  kind: 'finished',
+                  moves: encodeMoves(snapshot.attempt.accepted),
+                  cost: result.result.cost,
+                  outcome: result.result.outcome,
+                  trailblazer: result.result.trailblazer,
+                  completedAt: result.result.completedAt,
+                },
+              }
             : latest.puzzle,
           savedMoves: saved,
           confirmed: finished,
@@ -587,7 +624,13 @@ function DailyGame({ onPractice }: { readonly onPractice: () => void }) {
                     {copy.streak.line(run.puzzle.streak.current, run.puzzle.streak.best)}
                   </p>
                 )}
+                {run.confirmed && run.puzzle.attempt.kind === 'finished' && run.puzzle.attempt.trailblazer && (
+                  <p className="trailblazer-badge">{copy.trailblazer}</p>
+                )}
                 {run.confirmed && run.puzzle.dayStatus === 'live' && <p className="tomorrow-line">{copy.tomorrow}</p>}
+                {run.attempt.outcome === 'solved' && run.puzzle.dayStatus === 'live' && (
+                  <TomorrowPreview attempt={run.attempt} day={run.puzzle.day} />
+                )}
                 {run.confirmed && <p>{copy.saved}</p>}
                 {run.confirmed && <ShareControl />}
                 {run.confirmed && run.puzzle.loggedIn && <JoinControl joined={run.puzzle.joined} subreddit={run.puzzle.subreddit} />}

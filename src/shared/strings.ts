@@ -75,6 +75,17 @@ export const STRINGS = {
       open: 'Open the community to join',
     },
     tomorrow: 'Your route is now part of tomorrow’s maze.',
+    trailblazer: 'Trailblazer: you were the first to walk this exact route today.',
+    preview: {
+      show: 'Preview how your route shifts tomorrow',
+      hide: 'Hide the preview',
+      label: 'Preview, not tomorrow’s real board',
+      note: 'Built from your route alone. Tomorrow’s real maze uses every player’s route, so it will differ.',
+      board: 'Preview of the maze after your route alone',
+      summary: (worn: number, walls: number, hedges: number) =>
+        `With only your route: ${worn} cells worn, ${walls} ${walls === 1 ? 'wall' : 'walls'} down, ${hedges} new ${hedges === 1 ? 'hedge' : 'hedges'}.`,
+      fresh: 'Tomorrow is Monday, when a fresh maze starts, so this week’s trails reset.',
+    },
     share: {
       button: 'Post my result as a comment',
       done: 'Result posted.',

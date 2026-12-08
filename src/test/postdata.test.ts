@@ -6,6 +6,7 @@ import { HEAT_LEVELS } from '../shared/constants';
 import type { DayStatus, VariantBuild } from '../shared/dayrecord';
 import { closedMaze } from '../shared/maze';
 import {
+  HOOK_MAX_CHARS,
   POST_DATA_MAX_BYTES,
   buildPostData,
   parsePostData,
@@ -213,5 +214,59 @@ describe('postData', () => {
       ok: false,
       error: { kind: 'postdata', field: 'route' },
     });
+  });
+});
+
+describe('postData Hook for the feed card', () => {
+  const source = (hook?: string) => ({
+    day: '2026-12-08',
+    dayNumber: 10,
+    seed: false,
+    status: 'live' as DayStatus,
+    active: 0,
+    builds: new Map([[0, { maze: must(encodeMaze(closedMaze(11, 0, 120))), par: 30, budget: 40 }]]),
+    community: null,
+    prevHeat: heat(11, 0),
+    finalHeat: null,
+    ...(hook === undefined ? {} : { hook }),
+  });
+
+  test('a Hook survives build, JSON and parse, and posts without one still parse', () => {
+    const withHook = buildPostData(source('1 wall fell, 8 paths grew over'));
+    expect(must(parsePostData(JSON.parse(JSON.stringify(withHook)))).data.hook).toBe(
+      '1 wall fell, 8 paths grew over'
+    );
+    const older = buildPostData(source());
+    expect('hook' in older).toBe(false);
+    expect(must(parsePostData(JSON.parse(JSON.stringify(older)))).data.hook).toBeUndefined();
+  });
+
+  test('a Hook that is not a short string is dropped, never trusted', () => {
+    const base = buildPostData(source());
+    for (const hook of [42, '', 'x'.repeat(HOOK_MAX_CHARS + 1)]) {
+      const parsed = must(parsePostData({ ...base, hook }));
+      expect(parsed.data.hook).toBeUndefined();
+    }
+  });
+
+  test('the longest Hook still fits the postData limit with the design worst case', () => {
+    const m = closedMaze(15, 0, 224);
+    const pd = buildPostData({
+      day: '9999-12-31',
+      dayNumber: 99_999,
+      seed: false,
+      status: 'skipped',
+      active: 999,
+      builds: new Map([[999, { maze: must(encodeMaze(m)), par: 9999, budget: 9999 }]]),
+      community: Array.from({ length: 225 }, (_, i) => {
+        const r = Math.floor(i / 15);
+        const c = i % 15;
+        return r * 15 + (r % 2 === 0 ? c : 14 - c);
+      }),
+      prevHeat: heat(15, 7),
+      finalHeat: heat(15, 7),
+      hook: 'x'.repeat(HOOK_MAX_CHARS),
+    });
+    expect(bytes(pd)).toBeLessThan(POST_DATA_MAX_BYTES);
   });
 });
