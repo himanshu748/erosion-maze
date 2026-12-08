@@ -131,6 +131,7 @@ function buildDay(
   const encoded = encodeMaze(maze);
   if (!encoded.ok) throw new Error('Cannot encode the daily maze');
   const n = dayNumber(firstDay, day);
+  const hook = selectHook(day, { seed, wallsRemoved, newlyOvergrown }).text;
   const compatiblePrior = prior?.maze.side === maze.side ? prior : null;
   const data = buildPostData({
     day,
@@ -149,16 +150,14 @@ function buildDay(
       : null,
     prevHeat: compatiblePrior?.heat ?? encodedHeat([], maze.side),
     finalHeat: null,
+    hook,
   });
   if (Buffer.byteLength(JSON.stringify(data), 'utf8') > POST_DATA_MAX_BYTES) {
     throw new Error('Daily maze post data is too large');
   }
   return {
     data,
-    title: postTitle(
-      n,
-      selectHook(day, { seed, wallsRemoved, newlyOvergrown }).text
-    ),
+    title: postTitle(n, hook),
   };
 }
 

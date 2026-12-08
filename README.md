@@ -35,3 +35,7 @@ Open `http://localhost:4173/practice.html` to solve a maze and click **See how t
 - **Bundle budgets:** Enforced on every build via `tools/check-bundle.mjs` (`INLINE_BUNDLE_MAX` 50 KB gz for the inline feed card, `GAME_BUNDLE_MAX` 150 KB gz for initial expanded load, with the leaderboard lazy-loaded).
 - **Commands:** `npm test` runs the Vitest unit and property-based suite (no login or network); `npm run lint` runs ESLint; `npm run build` runs TypeScript, Vite, CommonJS server validation, and bundle budgets; `npm run dev -- <your-test-subreddit>` runs local Devvit playtest.
 - **Verification & links:** Exact live Reddit logs, rollover proofs, and caveats live in [PROOF.md](PROOF.md) (see also [local erosion screenshot](docs/local-erosion.png), [58.5s practice walkthrough](https://youtu.be/PjQ8wTulXtw), [subreddit feed](https://www.reddit.com/r/erosion_maze_dev/new/), [Devvit playtest guide](https://developers.reddit.com/docs/guides/tools/playtest), and [hackathon rules](https://redditgameofday2026.devpost.com/rules)).
+
+## License
+
+MIT © Himanshu Kumar ([LICENSE](LICENSE)). The project started from the Reddit Devvit template; that template's BSD-3-Clause notice is kept in [LICENSE-devvit-template.md](LICENSE-devvit-template.md).

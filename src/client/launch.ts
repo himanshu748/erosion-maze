@@ -105,6 +105,7 @@ if (root) {
     const activity = daily.value.finalHeat ?? daily.value.heat;
     description.textContent = closed ? STRINGS.daily.closed :
       daily.value.data.status === 'skipped' ? STRINGS.daily.skipped :
+      daily.value.data.hook ? daily.value.data.hook :
       daily.value.data.seed ? STRINGS.daily.hookFresh :
       activity.levels.some((level) => level > 0) ? STRINGS.daily.hookWorn : '';
   } else {
